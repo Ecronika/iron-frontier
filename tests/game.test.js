@@ -9,11 +9,11 @@ before(async()=>{browser=await chromium.launch();});
 after(async()=>{await browser.close();});
 
 // Neue Seite, Spiel auf „Normal“ gestartet; sammelt JS-Fehler
-async function game(){
+async function game(diff='normal'){
   const p=await browser.newPage({viewport:{width:1400,height:850}}), errs=[];
   p.on('pageerror',e=>errs.push(e.message));
   await p.goto(URL); await p.waitForTimeout(200);
-  await p.click('[data-d=normal]'); if(await p.isVisible('#bgo').catch(()=>false)) await p.click('#bgo');
+  await p.click(`[data-d=${diff}]`); if(await p.isVisible('#bgo').catch(()=>false)) await p.click('#bgo');
   await p.mouse.move(600,400);
   return {p,errs};
 }
@@ -158,5 +158,67 @@ test('KI sieht nur, was ihre Einheiten sehen (kein Kartenwissen)',async()=>{
     return {d:Math.round(d/T),before,after:G.canSee(1,far)};});
   assert.ok(r.d>20,'Testeinheit zu nah an der KI-Basis');
   assert.strictEqual(r.before,false,'KI sieht eine Einheit im Nebel'); assert.strictEqual(r.after,true,'KI sieht eine Einheit direkt neben sich nicht');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+// ---------- Schwierigkeitsgrade ----------
+test('Schwierigkeit: KI übernimmt Startgeld, Wirtschaft und Startarmee des Grades',async()=>{
+  const r={};
+  for(const d of ['easy','normal','hard']){ const {p,errs}=await game(d);
+    r[d]=await p.evaluate(d=>{const G=__game,ai=G.AIS[1],c=G.DIFFS[d];
+      return {cfgOk:ai.cfg===c,eco:G.ECO?.[1],wantEco:c.eco,credits:G.credits[1],start:c.startCredits,
+        army:G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester').length,wantArmy:c.startArmy.length};},d);
+    assert.deepStrictEqual(errs,[]); await p.close(); }
+  for(const d in r){ const x=r[d];
+    assert.ok(x.cfgOk,d+': falsche KI-Konfiguration');
+    assert.ok(Math.abs(x.credits-x.start)<=x.start*0.1,d+': Startgeld '+x.credits+' statt '+x.start);
+    assert.ok(x.army>=x.wantArmy,d+': Startarmee '+x.army+' statt '+x.wantArmy); }
+  assert.ok(r.easy.army<r.normal.army&&r.normal.army<r.hard.army,'Startarmeen nicht gestaffelt');
+});
+
+test('Schwierigkeit: schwere KI ist nach 5 Minuten stärker als leichte',async()=>{
+  const n={};
+  for(const d of ['easy','hard']){ const {p,errs}=await game(d);
+    n[d]=await p.evaluate(()=>{const G=__game;G.step(300);const E=G.entities().filter(e=>e.owner===1);return {b:E.filter(e=>e.kind==='b').length,hp:E.filter(e=>e.kind==='u').reduce((s,e)=>s+e.hp,0)};});
+    assert.deepStrictEqual(errs,[]); await p.close(); }
+  assert.ok(n.hard.hp>n.easy.hp,'Armee: '+JSON.stringify(n));
+});
+
+// ---------- Taktische Befehle ----------
+// Testfeld in Basisnähe: sichtbar, frei, abseits der KI
+const FIELD=()=>{const G=__game,T=32;G.explore();const hq=G.entities().find(e=>e.owner===0&&e.type==='hq');return {T,x:(hq.tx+12)*T+16,y:(hq.ty+8)*T+16,tx:hq.tx+12,ty:hq.ty+8};};
+
+test('Befehl Bewegen: Einheit fährt ans Ziel',async()=>{
+  const {p,errs}=await game();
+  const d=await p.evaluate(f=>{const G=__game,F=(new Function('return '+f))()();const u=G.addUnit('tank',F.x,F.y,0);
+    G.issueMove([u],F.tx+6,F.ty); G.step(15); return Math.hypot(u.x-((F.tx+6)*F.T+16),u.y-F.y)/F.T;},FIELD.toString());
+  assert.ok(d<1.5,'Abstand zum Ziel '+d.toFixed(1)+' Felder'); assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Befehl Stopp: Einheit bricht die Fahrt ab',async()=>{
+  const {p,errs}=await game();
+  const r=await p.evaluate(f=>{const G=__game,F=(new Function('return '+f))()();const u=G.addUnit('tank',F.x,F.y,0);
+    G.issueMove([u],F.tx+10,F.ty); G.step(1); G.issueStop([u]); const x=u.x; G.step(5); return {moved:(u.x-F.x)/F.T,after:Math.abs(u.x-x)/F.T,path:u.path.length};},FIELD.toString());
+  assert.ok(r.moved>0,'ist gar nicht losgefahren'); assert.ok(r.after<0.6,'fährt nach Stopp weiter: '+r.after); assert.strictEqual(r.path,0);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Befehl Position halten: Einheit bleibt stehen, schießt aber in Reichweite',async()=>{
+  const {p,errs}=await game();
+  const r=await p.evaluate(f=>{const G=__game,F=(new Function('return '+f))()();
+    const hold=G.addUnit('tank',F.x,F.y,0); G.issueHold([hold]); const range=G.UNITS.tank.range;
+    G.addUnit('engineer',F.x+(range+2.5)*F.T,F.y,1); const near=G.addUnit('engineer',F.x,F.y-(range-1.5)*F.T,1);
+    G.step(8); return {d:Math.hypot(hold.x-F.x,hold.y-F.y)/F.T,flag:hold.hold,nearDead:!G.entities().includes(near)};},FIELD.toString());
+  assert.strictEqual(r.flag,true); assert.ok(r.d<0.5,'haltende Einheit ist losgefahren: '+r.d.toFixed(1));
+  assert.ok(r.nearDead,'Gegner in Reichweite wurde nicht bekämpft'); assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Befehl Angriffsbewegung: Einheit bekämpft Gegner unterwegs und erreicht das Ziel',async()=>{
+  const {p,errs}=await game();
+  const r=await p.evaluate(f=>{const G=__game,F=(new Function('return '+f))()();
+    const us=[0,1].map(i=>G.addUnit('tank',F.x,F.y+i*F.T,0)), foe=G.addUnit('rifle',F.x+5*F.T,F.y,1);
+    G.issueAttackMove(us,F.tx+12,F.ty); G.step(40);
+    return {foeDead:!G.entities().includes(foe),d:Math.min(...us.map(u=>Math.hypot(u.x-((F.tx+12)*F.T+16),u.y-F.y)/F.T))};},FIELD.toString());
+  assert.ok(r.foeDead,'Gegner unterwegs nicht bekämpft'); assert.ok(r.d<3,'Ziel nicht erreicht: '+r.d.toFixed(1));
   assert.deepStrictEqual(errs,[]); await p.close();
 });

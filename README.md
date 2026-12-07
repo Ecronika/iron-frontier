@@ -20,7 +20,7 @@ npm install playwright && npx playwright install chromium
 node --test tests/*.test.js
 ```
 
-Geprüft werden: Spielstart, Bauen über die Warteschlange, Sammler und Einnahmen, Kampf, Speichern/Laden (Zustand identisch), der Grafik-Schalter samt Neuladen und fehlerfreies Rendern aller Einheitentypen in beiden Grafikstilen, Energieverteilung (Mangel, Prioritäten, Turm und Radar, beschädigte Kraftwerke) sowie die KI (Basisausbau, Angriff, eigene Sicht ohne Kartenwissen). Die Tests steuern das Spiel über das Test-Objekt `window.__game`.
+Geprüft werden: Spielstart, Bauen über die Warteschlange, Sammler und Einnahmen, Kampf, Speichern/Laden (Zustand identisch), der Grafik-Schalter samt Neuladen und fehlerfreies Rendern aller Einheitentypen in beiden Grafikstilen, Energieverteilung (Mangel, Prioritäten, Turm und Radar, beschädigte Kraftwerke), die KI (Basisausbau, Angriff, eigene Sicht ohne Kartenwissen), die Schwierigkeitsgrade (Startwerte, Stärke nach 5 Minuten) und die taktischen Befehle (Bewegen, Stopp, Position halten, Angriffsbewegung). Die Tests steuern das Spiel über das Test-Objekt `window.__game`.
 
 ## Lizenz der Grafiken
 
