@@ -84,3 +84,79 @@ test('Rendering in beiden Grafikstilen mit allen Einheitentypen ohne Fehler',asy
   }
   assert.deepStrictEqual(errs,[]); await p.close();
 });
+
+// ---------- Energieverteilung ----------
+// Eigene Gebäude außer dem HQ entfernen und eine feste Anlage aufbauen
+const SETUP_GRID=([withPower])=>{const G=__game,es=G.entities();
+  for(const e of es) if(e.owner===0&&e.kind==='b'&&e.type!=='hq') e.hp=0; G.killDead();
+  const hq=es.find(e=>e.owner===0&&e.type==='hq'), x=hq.tx, y=hq.ty;
+  G.addBuilding('barracks',x+4,y,0); G.addBuilding('turret',x+4,y+4,0);
+  for(let i=0;i<withPower;i++) G.addBuilding('power',x-3-i*2,y+4,0);
+  G.step(0.1); return hq;};
+
+test('Energie: ohne Kraftwerk Mangel, mit genug Kraftwerken voll versorgt',async()=>{
+  const {p,errs}=await game();
+  const none=await p.evaluate(a=>{(new Function('return '+a))()([0]);return {low:__game.lowPower(0),g:__game.powerGrid(0)};},SETUP_GRID.toString());
+  assert.strictEqual(none.low,true);
+  const many=await p.evaluate(a=>{(new Function('return '+a))()([4]);return {low:__game.lowPower(0),r:__game.powerGrid(0).r};},SETUP_GRID.toString());
+  assert.strictEqual(many.low,false); assert.deepStrictEqual(many.r,{production:1,defense:1,radar:1});
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Energie: Priorität bestimmt, wer bei Mangel zuerst Strom bekommt',async()=>{
+  const {p,errs}=await game();
+  const r=await p.evaluate(a=>{const G=__game,hq=(new Function('return '+a))()([1]);
+    G.addBuilding('factory',hq.tx+8,hq.ty,0); G.addBuilding('turret',hq.tx+8,hq.ty+4,0); G.step(0.05);
+    const g=G.powerGrid(0); if(g.p>=g.u) return {skip:'ein Kraftwerk deckt schon alles'};
+    const out={};
+    for(const k of ['production','defense','radar']){ G.setPriority(0,k); G.step(0.05); out[k]={first:G.prio(0)[0],r:G.powerGrid(0).r,turret:G.turretOnline(G.entities().find(e=>e.owner===0&&e.type==='turret')),radar:G.radarOn(0)}; }
+    return out;},SETUP_GRID.toString());
+  assert.ok(!r.skip,r.skip);
+  for(const k of ['production','defense','radar']){ assert.strictEqual(r[k].first,k); assert.strictEqual(r[k].r[k],1,k+' nicht voll versorgt'); }
+  assert.strictEqual(r.defense.turret,true,'Turm bei Abwehr-Priorität offline');
+  assert.strictEqual(r.radar.radar,true,'Radar bei Radar-Priorität aus');
+  assert.ok(r.production.r.radar<1||r.production.r.defense<1,'bei Produktions-Priorität müsste etwas anderes leiden');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Energie: beschädigtes Kraftwerk liefert weniger, aber mindestens 30 %',async()=>{
+  const {p,errs}=await game();
+  const r=await p.evaluate(a=>{const G=__game;(new Function('return '+a))()([1]);
+    const pw=G.entities().find(e=>e.owner===0&&e.type==='power'), full=G.powerStats(0).p;
+    pw.hp=pw.max*0.4; G.step(0.05); const dmg=G.powerStats(0).p;
+    pw.hp=pw.max*0.1; G.step(0.05); const wreck=G.powerStats(0).p;
+    return {full,dmg,wreck};},SETUP_GRID.toString());
+  assert.ok(r.dmg<r.full); assert.ok(r.wreck>=Math.floor(r.full*0.3),'Mindestleistung 30 % fehlt'); assert.ok(r.wreck<=r.dmg);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+// ---------- KI ----------
+test('KI baut ihre Basis aus und stellt Truppen auf',async()=>{
+  const {p,errs}=await game();
+  const b0=await own(p,1,'b'), u0=await own(p,1,'u');
+  await p.evaluate(()=>__game.step(240));
+  assert.ok(await own(p,1,'b')>b0+2,'zu wenige KI-Gebäude'); assert.ok(await own(p,1,'u')>u0,'keine neuen KI-Einheiten');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('KI greift nach einiger Zeit an',async()=>{
+  const {p,errs}=await game();
+  const r=await p.evaluate(()=>{const G=__game,T=32,hq=G.entities().find(e=>e.owner===0&&e.type==='hq');let near=0;
+    for(let i=0;i<60&&!near;i++){ G.step(10); near=G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester'&&Math.hypot(e.x-hq.x,e.y-hq.y)<18*T).length; }
+    return {near,t:Math.round(G.time),ai:G.AIS[1]&&{waves:G.AIS[1].waves,wave:G.AIS[1].wave}};});
+  assert.ok(r.near>0,'kein KI-Angriff bis '+r.t+' s: '+JSON.stringify(r.ai));
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('KI sieht nur, was ihre Einheiten sehen (kein Kartenwissen)',async()=>{
+  const {p,errs}=await game();
+  const r=await p.evaluate(()=>{const G=__game,T=32;
+    const aiB=G.entities().filter(e=>e.owner===1&&e.kind==='b'), far=G.addUnit('rifle',5*T,5*T,0);
+    const d=Math.min(...aiB.map(b=>Math.hypot(b.x-far.x,b.y-far.y))); G.step(0.5);
+    const before=G.canSee(1,far);
+    G.addUnit('rifle',far.x+40,far.y,1); G.step(0.5);
+    return {d:Math.round(d/T),before,after:G.canSee(1,far)};});
+  assert.ok(r.d>20,'Testeinheit zu nah an der KI-Basis');
+  assert.strictEqual(r.before,false,'KI sieht eine Einheit im Nebel'); assert.strictEqual(r.after,true,'KI sieht eine Einheit direkt neben sich nicht');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
