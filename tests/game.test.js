@@ -162,15 +162,16 @@ test('KI sieht nur, was ihre Einheiten sehen (kein Kartenwissen)',async()=>{
 });
 
 // ---------- Schwierigkeitsgrade ----------
-test('Schwierigkeit: KI erhält Konfiguration, Startgeld und Startarmee des Grades',async()=>{
+test('Schwierigkeit: KI erhält Konfiguration, Wirtschaftsfaktor, Startgeld und Startarmee des Grades',async()=>{
   const r={};
   for(const d of ['easy','normal','hard']){ const {p,errs}=await game(d);
     r[d]=await p.evaluate(d=>{const G=__game,ai=G.AIS[1],c=G.DIFFS[d];
-      return {cfgOk:ai.cfg===c,eco:G.ECO?.[1],wantEco:c.eco,credits:G.credits[1],start:c.startCredits,
+      return {cfgOk:ai.cfg===c,eco:G.serialize().ECO[1],wantEco:c.eco,credits:G.credits[1],start:c.startCredits,
         army:G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester').length,wantArmy:c.startArmy.length};},d);
     assert.deepStrictEqual(errs,[]); await p.close(); }
   for(const d in r){ const x=r[d];
     assert.ok(x.cfgOk,d+': falsche KI-Konfiguration');
+    assert.strictEqual(x.eco,x.wantEco,d+': Wirtschaftsfaktor');
     assert.ok(Math.abs(x.credits-x.start)<=x.start*0.1,d+': Startgeld '+x.credits+' statt '+x.start);
     assert.ok(x.army>=x.wantArmy,d+': Startarmee '+x.army+' statt '+x.wantArmy); }
   assert.ok(r.easy.army<r.normal.army&&r.normal.army<r.hard.army,'Startarmeen nicht gestaffelt');
