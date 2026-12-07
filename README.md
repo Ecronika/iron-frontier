@@ -13,7 +13,14 @@ Echtzeit-Strategiespiel als einzelne HTML-Datei (Canvas 2D, kein Build, keine Ab
 
 ## Tests
 
-Die früheren Playwright-Testskripte sind verloren gegangen und noch nicht neu angelegt.
+Browser-Tests mit Playwright (Chromium) und dem eingebauten Test-Runner von Node:
+
+```bash
+npm install playwright && npx playwright install chromium
+node --test tests/*.test.js
+```
+
+Geprüft werden: Spielstart, Bauen über die Warteschlange, Sammler und Einnahmen, Kampf, Speichern/Laden (Zustand identisch), der Grafik-Schalter samt Neuladen und fehlerfreies Rendern aller Einheitentypen in beiden Grafikstilen. Die Tests steuern das Spiel über das Test-Objekt `window.__game`.
 
 ## Lizenz der Grafiken
 
