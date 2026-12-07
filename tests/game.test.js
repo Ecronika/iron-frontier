@@ -185,6 +185,21 @@ test('Schwierigkeit: schwere KI hat nach 5 Minuten mehr Armee (Lebenspunkte) als
   assert.ok(n.hard.hp>n.easy.hp,'Armee: '+JSON.stringify(n));
 });
 
+// Gesamteinnahmen schwanken mit dem Bauverhalten der KI; daher wird je Grad das abgebaute Erz gegen die Credits gerechnet
+test('Schwierigkeit: KI bekommt pro geliefertem Erz Credits × Wirtschaftsfaktor',async()=>{
+  for(const d of ['easy','normal','hard']){ const {p,errs}=await game(d);
+    const r=await p.evaluate(d=>{const G=__game;
+      for(const e of G.entities()) if(e.owner===0&&e.type==='harvester') e.hp=0; G.killDead();   // nur die KI baut Erz ab
+      const sum=()=>G.ore.reduce((a,v)=>a+v,0), ore0=sum(), h0=G.serialize().stats[1].harvested;
+      G.step(150);
+      const cargo=G.entities().filter(e=>e.owner===1&&e.type==='harvester').reduce((a,e)=>a+(e.cargo||0),0);
+      return {mined:ore0-sum(),cargo,earned:G.serialize().stats[1].harvested-h0,eco:G.DIFFS[d].eco};},d);
+    const delivered=r.mined-r.cargo;
+    assert.ok(delivered>500,d+': zu wenig geliefert ('+delivered+')');
+    assert.ok(Math.abs(r.earned-delivered*r.eco)<1,d+': '+r.earned+' Credits für '+delivered+' Erz, erwartet ×'+r.eco);
+    assert.deepStrictEqual(errs,[]); await p.close(); }
+});
+
 // ---------- Taktische Befehle ----------
 // Testfeld in Basisnähe: sichtbar, frei, abseits der KI
 const FIELD=()=>{const G=__game,T=32;G.explore();const hq=G.entities().find(e=>e.owner===0&&e.type==='hq');return {T,x:(hq.tx+12)*T+16,y:(hq.ty+8)*T+16,tx:hq.tx+12,ty:hq.ty+8};};
