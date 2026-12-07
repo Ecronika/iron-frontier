@@ -47,7 +47,7 @@ test('Raffinerie liefert Sammler, der Erz einbringt',async()=>{
   assert.deepStrictEqual(errs,[]); await p.close();
 });
 
-test('Kampf: Einheiten fügen sich Schaden zu und sterben',async()=>{
+test('Kampf: Panzer besiegt einen gegnerischen Infanteristen',async()=>{
   const {p,errs}=await game();
   const r=await p.evaluate(()=>{const G=__game,T=32;G.explore();
     const a=G.addUnit('tank',30*T,30*T,0), b=G.addUnit('rifle',33*T,30*T,1); G.step(15);
@@ -162,7 +162,7 @@ test('KI sieht nur, was ihre Einheiten sehen (kein Kartenwissen)',async()=>{
 });
 
 // ---------- Schwierigkeitsgrade ----------
-test('Schwierigkeit: KI übernimmt Startgeld, Wirtschaft und Startarmee des Grades',async()=>{
+test('Schwierigkeit: KI erhält Konfiguration, Startgeld und Startarmee des Grades',async()=>{
   const r={};
   for(const d of ['easy','normal','hard']){ const {p,errs}=await game(d);
     r[d]=await p.evaluate(d=>{const G=__game,ai=G.AIS[1],c=G.DIFFS[d];
@@ -176,7 +176,7 @@ test('Schwierigkeit: KI übernimmt Startgeld, Wirtschaft und Startarmee des Grad
   assert.ok(r.easy.army<r.normal.army&&r.normal.army<r.hard.army,'Startarmeen nicht gestaffelt');
 });
 
-test('Schwierigkeit: schwere KI ist nach 5 Minuten stärker als leichte',async()=>{
+test('Schwierigkeit: schwere KI hat nach 5 Minuten mehr Armee (Lebenspunkte) als leichte',async()=>{
   const n={};
   for(const d of ['easy','hard']){ const {p,errs}=await game(d);
     n[d]=await p.evaluate(()=>{const G=__game;G.step(300);const E=G.entities().filter(e=>e.owner===1);return {b:E.filter(e=>e.kind==='b').length,hp:E.filter(e=>e.kind==='u').reduce((s,e)=>s+e.hp,0)};});
