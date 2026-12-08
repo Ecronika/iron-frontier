@@ -827,14 +827,15 @@ function aiScout(ai){
 const DIFFS={
   easy:  {name:'Leicht', eco:0.75,build:0.8, startCredits:4000,firstAttack:600,interval:150,wave:5,waveGrow:2,waveCap:12, reserve:900, trickle:0,maxHarv:2,turrets:1,tankShare:0.1,focus:false,retreat:false,startArmy:['rifle','rifle'],extraProd:0,powerMargin:20,repair:false,targeting:'near',special:0.15,scoutAt:240,scoutEvery:150,probeAt:300,probe:2},
   normal:{name:'Normal', eco:1,   build:1,   startCredits:5000,firstAttack:420,interval:100,wave:8,waveGrow:3,waveCap:22,reserve:500, trickle:0,maxHarv:2,turrets:3,tankShare:0.3,focus:false,retreat:false,startArmy:['rifle','rifle','rifle','tank'],extraProd:1,powerMargin:40,repair:true,targeting:'mixed',special:0.3,scoutAt:120,scoutEvery:90,probeAt:210,probe:3},
-  hard:  {name:'Schwer', eco:1.1, build:1.1, startCredits:6000,firstAttack:390,interval:100,wave:8, waveGrow:3,waveCap:24,reserve:300, trickle:1,maxHarv:2,turrets:4,tankShare:0.45,focus:true, retreat:true, startArmy:['rifle','rifle','rifle','rocket','tank'],extraProd:2,powerMargin:70,repair:true,targeting:'smart',special:0.4,scoutAt:60,scoutEvery:45,probeAt:170,probe:4},
+  hard:  {name:'Schwer', eco:1.1, build:1.1, startCredits:6000,firstAttack:390,interval:100,wave:8, waveGrow:3,waveCap:24,reserve:300, trickle:1,maxHarv:2,turrets:4,tankShare:0.45,focus:true, retreat:true, startArmy:['rifle','rifle','rifle','rocket','tank'],extraProd:2,powerMargin:40,ecoFirst:true,repair:true,targeting:'smart',special:0.4,scoutAt:60,scoutEvery:45,probeAt:170,probe:4},
 };
 const ECO=[1,1], BUILD=[1,1];
 // ===================== Gegner-KI (pro Besitzer, parametrisiert) =====================
 function makeAI(o,cfg){
   const orders=['power','refinery','barracks','factory'];
-  const late=['refinery','techcenter','silo'];
+  const late=cfg.ecoFirst?['techcenter','silo']:['refinery','techcenter','silo'];
   if(cfg.extraProd>=1) late.push('barracks'); if(cfg.extraProd>=2) late.push('factory');
+  if(cfg.ecoFirst) orders.push('refinery');   // zweite Raffinerie vor den Türmen
   for(let i=0;i<cfg.turrets;i++) orders.push('turret');
   if(cfg.maxHarv>2) orders.splice(3,0,'refinery');
   return {o,cfg,timer:0,wave:cfg.wave,lastAttack:-999,orders:orders.concat(late),alertT:-99,waves:0,intel:new Map(),scout:null};

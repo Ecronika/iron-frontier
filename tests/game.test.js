@@ -200,6 +200,14 @@ test('Schwierigkeit: KI bekommt pro geliefertem Erz Credits × Wirtschaftsfaktor
     assert.deepStrictEqual(errs,[]); await p.close(); }
 });
 
+test('Schwierigkeit: schwere KI nimmt in 4 Minuten mehr Erz ein als normale',async()=>{
+  const n={};
+  for(const d of ['normal','hard']){ const {p,errs}=await game(d);
+    n[d]=await p.evaluate(()=>{__game.step(240);return Math.round(__game.serialize().stats[1].harvested);});
+    assert.deepStrictEqual(errs,[]); await p.close(); }
+  assert.ok(n.hard>n.normal,'Erz-Einnahmen: '+JSON.stringify(n));
+});
+
 // ---------- Taktische Befehle ----------
 // Testfeld in Basisnähe: sichtbar, frei, abseits der KI
 const FIELD=()=>{const G=__game,T=32;G.explore();const hq=G.entities().find(e=>e.owner===0&&e.type==='hq');return {T,x:(hq.tx+12)*T+16,y:(hq.ty+8)*T+16,tx:hq.tx+12,ty:hq.ty+8};};
