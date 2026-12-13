@@ -232,7 +232,7 @@ test('Befehl Position halten: Einheit bleibt stehen, schießt aber in Reichweite
   const r=await p.evaluate(f=>{const G=__game,F=(new Function('return '+f))()();
     const hold=G.addUnit('tank',F.x,F.y,0); G.issueHold([hold]); const range=G.UNITS.tank.range;
     G.addUnit('engineer',F.x+(range+2.5)*F.T,F.y,1); const near=G.addUnit('engineer',F.x,F.y-(range-1.5)*F.T,1);
-    G.step(8); return {d:Math.hypot(hold.x-F.x,hold.y-F.y)/F.T,flag:hold.hold,nearDead:!G.entities().includes(near)};},FIELD.toString());
+    G.step(8); return {d:Math.hypot(hold.x-F.x,hold.y-F.y)/F.T,flag:(G.orderOf(hold)||{}).k==='hold',nearDead:!G.entities().includes(near)};},FIELD.toString());
   assert.strictEqual(r.flag,true); assert.ok(r.d<0.5,'haltende Einheit ist losgefahren: '+r.d.toFixed(1));
   assert.ok(r.nearDead,'Gegner in Reichweite wurde nicht bekämpft'); assert.deepStrictEqual(errs,[]); await p.close();
 });

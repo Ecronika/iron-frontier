@@ -41,6 +41,8 @@
   .vol{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#9fb2bc} .vol input{width:150px}
 .ql{font-size:11px;background:#0e1316;border:1px solid #2c3a42;padding:4px 5px;min-height:16px}
   .ql .st{display:block;margin-bottom:3px;color:#9fb2bc} .ql .st.warn{color:#f2c94c} .ql .st.bad{color:#ff6a5a} .ql .st.good{color:#4cd37a}
+  #info .tsel{display:inline-block;background:#22313a;border:1px solid #3d5463;padding:1px 5px;margin:2px 3px 0 0;cursor:pointer}
+  #info .tsel:hover{border-color:#4cd37a}
   .ql .chip{display:inline-block;position:relative;overflow:hidden;background:#22313a;border:1px solid #3d5463;padding:1px 5px;margin:0 3px 2px 0;cursor:pointer;color:#d8e0e4}
   .ql .chip .x{color:#ff8a7a;font-weight:bold;padding:0 1px} .ql .chip .x:hover{color:#fff;background:#a33} .ql .chip i{position:absolute;left:0;bottom:0;height:2px;background:#4cd37a}
   .cmds{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px} .cmds button{min-height:30px;font-size:10px;padding:2px}
@@ -131,9 +133,9 @@
   </div>
   <input type="file" id="impfile" accept=".json,application/json" style="display:none">
   <div id="help"><b>Ziel:</b> Zerstöre alle feindlichen Gebäude. Verlierst du alle eigenen Gebäude, ist die Mission gescheitert.<br><br>
-    <b>Maus:</b> Linksklick/Ziehen auswählen · Umschalt+Klick ergänzen · Rechtsklick bewegen / angreifen / abbauen / Fahrzeug→Waffenfabrik = Wartung<br>
+    <b>Maus:</b> Linksklick/Ziehen auswählen · Umschalt+Klick ergänzen · Doppelklick oder Strg+Klick: alle dieses Typs im Bild · Rechtsklick bewegen / angreifen / abbauen / Fahrzeug→Waffenfabrik = Wartung · Umschalt+Rechtsklick: Wegpunkt bzw. Auftrag anhängen (ersetzt „Stellung halten“; Abbau- und Raffineriebefehle für Sammler ersetzen die Warteschlange) · Typ in der Auswahlliste anklicken: nur diesen Typ<br>
     <b>Bauen:</b> Bau-Button = Auftrag (max. 5 je Liste), Rechtsklick entfernt · fertiges Gebäude anklicken und platzieren (max. 5 Felder von eigenen Gebäuden)<br>
-    <b>Tasten:</b> WASD/Pfeile Kamera · Leertaste: zum letzten Alarm · F Angriffsmarsch · H Halt · G Stellung · R reparieren · Entf verkaufen · Strg+1–9 Gruppe · 1–9 abrufen · Esc abbrechen · P Pause<br>
+    <b>Tasten:</b> WASD/Pfeile Kamera · Leertaste: zum letzten Alarm · F Angriffsmarsch (Umschalt: mehrere Wegpunkte) · H Halt · G Stellung · R reparieren · Entf verkaufen · Strg+1–9 Gruppe · 1–9 abrufen · Esc abbrechen · P Pause<br>
     <b>Grafiken:</b> Kenney (kenney.nl), CC0 – „Top-down Tanks Redux“, „Topdown Shooter“, „Tower Defense (top-down)“, „Sci-Fi RTS“, „Smoke Particles“, „Particle Pack“.<br><b>Energie:</b> Strom fließt nach Priorität in Radar, Produktion und Abwehr (Leiste unter „Energie“, Klick = Vorrang). Unterversorgte Produktion wird langsamer, unterversorgte Türme fallen aus, das Radar braucht 10 Energie.</div>
   <button id="presume">▶ Weiter</button></div>
 <div id="end"><div id="endtxt"></div><button onclick="location.reload()">Neues Spiel</button></div>
@@ -400,12 +402,19 @@ function addBuilding(type,tx,ty,owner){
 }
 function addUnit(type,x,y,owner){
   const d=UNITS[type];
-  const u={id:nextId++,kind:'u',type,owner,x,y,hp:d.hp,max:d.hp,path:[],cargo:0,state:'idle',target:null,timer:0,ang:owner?Math.PI:0,cd:0,attack:null,forced:false,repath:0};
+  const u={id:nextId++,kind:'u',type,owner,x,y,hp:d.hp,max:d.hp,path:[],cargo:0,state:'idle',target:null,timer:0,ang:owner?Math.PI:0,cd:0,attack:null,orders:[],repath:0};
   entities.push(u); return u;
 }
+// Ein bereits entferntes Objekt ändert nichts mehr; Felder werden nur freigegeben, wenn sie noch diesem Gebäude gehören
 function removeEntity(e){
-  if(e.kind==='b') for(let y=0;y<e.h;y++)for(let x=0;x<e.w;x++) occ[(e.ty+y)*MW+e.tx+x]=-1;
-  e.dead=true; entities=entities.filter(o=>o!==e); selected=selected.filter(o=>o!==e);
+  if(e.dead) return;
+  if(e.kind==='b') for(let y=0;y<e.h;y++)for(let x=0;x<e.w;x++){
+    const i=(e.ty+y)*MW+e.tx+x;
+    if(occ[i]===e.id) occ[i]=-1;
+  }
+  e.dead=true;
+  entities=entities.filter(o=>o!==e);
+  selected=selected.filter(o=>o!==e);
 }
 const buildingsOf=(t,o)=>entities.filter(e=>e.kind==='b'&&e.type===t&&e.owner===o);
 const unitsOf=(t,o)=>entities.filter(e=>e.kind==='u'&&e.type===t&&e.owner===o);
@@ -508,9 +517,13 @@ function acquire(e,radius){
 }
 let lastAlarm=-99;
 // Selbstverteidigung: untätige eigene Kampfeinheiten im Umkreis von 12 Feldern greifen den Angreifer an
-function baseDefense(tgt,src){ if(src.dead||src.owner===0) return;
-  for(const u of entities) if(u.owner===0&&u.kind==='u'&&UNITS[u.type].dmg&&!u.attack&&!u.forced&&!u.hold&&!u.path.length&&Math.hypot(u.x-tgt.x,u.y-tgt.y)<12*T){ u.attack=src; u.ordered=false; u.defending=true; } }
+function baseDefense(tgt,src){
+  if(src.dead||src.owner===0) return;
+  for(const u of entities) if(u.owner===0&&u.kind==='u'&&UNITS[u.type].dmg&&!u.attack&&!u.path.length&&Math.hypot(u.x-tgt.x,u.y-tgt.y)<12*T) react(u,src,'defend');
+}
 function damage(src,tgt,amount){
+  // zerstörte Ziele nehmen keinen Schaden mehr (keine doppelte Statistik)
+  if(tgt.dead) return;
   if(src.owner===tgt.owner) return; // Ziel inzwischen erobert (z. B. Geschoss noch im Flug): kein Eigenschaden
   tgt.lastHit=gameTime;
   tgt.hp-=amount*MOD[weaponOf(src).weapon][armorOf(tgt)];
@@ -521,7 +534,7 @@ function damage(src,tgt,amount){
     else if(gameTime-(damage.lastUnitAlarm||-99)>15&&!onScreen(tgt)){ damage.lastUnitAlarm=gameTime; flash('Einheiten unter Beschuss: '+nm+' (Leertaste: hinspringen)','alert',tgt); }
   }
   // Verteidigungsreflex: angegriffene Einheiten schlagen zurück
-  if(tgt.kind==='u'&&!tgt.attack&&!tgt.forced&&weaponOf(tgt).dmg){ tgt.attack=src; tgt.ordered=false; }
+  if(tgt.kind==='u'&&!tgt.attack&&weaponOf(tgt).dmg) react(tgt,src,'retaliate');
   if(AIS[tgt.owner]){ intelNote(AIS[tgt.owner],src); aiAlert(AIS[tgt.owner],src); }
   if(tgt.hp<=0){
     const big=tgt.kind==='b'||tgt.type!=='rifle'&&tgt.type!=='rocket';
@@ -549,36 +562,85 @@ function fire(e,t){
 }
 // Flächenschaden der Haubitze: alle Gegner im Radius, nach außen schwächer
 function splash(src,x,y,dmg,r){ const R=r*T; for(const o of [...entities]){ if(o.dead||o.owner===src.owner) continue; const d=o.kind==='b'?distTo({x,y},o):Math.hypot(o.x-x,o.y-y); if(d<=R) damage(src,o,dmg*(1-0.5*d/R)); } }
+// Automatisch gewähltes Ziel: aufgeben, wenn es zerstört, verbündet oder außer Sicht ist
+function autoTargetOk(e,t,w){
+  if(t.dead||t.owner===e.owner) return false;
+  if(canSee(e.owner,t)) return true;
+  return t.kind==='u'&&distTo(e,t)<=w.sight*T;
+}
 function combat(e,dt){
-  const w=weaponOf(e); if(!w.dmg) return;
-  if(e.kind==='b'&&!turretOnline(e)){ e.attack=null; return; } // Abwehr ohne zugeteilten Strom offline
+  const w=weaponOf(e);
+  if(!w.dmg) return;
+  // Abwehr ohne zugeteilten Strom offline
+  if(e.kind==='b'&&!turretOnline(e)){
+    e.attack=null;
+    return;
+  }
   e.cd-=dt;
-  if(e.attack&&e.attack.owner===e.owner){ e.attack=null; e.ordered=false; } // Eigentümerwechsel: Ziel ist jetzt verbündet
-  if(e.attack&&e.attack.dead) e.ordered=false;
-  if(e.attack&&e.attack.kind==='b'&&!e.ordered&&!canSee(e.owner,e.attack)) e.attack=null; // automatisches Gebäudeziel ohne Sicht aufgeben
-  if(e.attack&&(e.attack.dead||!canSee(e.owner,e.attack)&&e.attack.kind==='u'&&distTo(e,e.attack)>w.sight*T)) e.attack=null;
+  const o=orderOf(e);
+  const k=o?o.k:null;
+  const manual=k==='attack';
   const range=w.range*T;
-  // automatisch Ziele suchen (nicht bei erzwungener Bewegung)
-  if(e.servicing&&!e.ordered) e.attack=null; // Wartung ist exklusiv: keine automatischen Ziele (Gegenwehr, Alarm, Suche)
-  if(!e.attack) e.ordered=false; // Auftragsherkunft gehört zum Ziel: ohne Ziel kein manueller Auftrag
-  if(!e.forced&&!e.servicing){
-    if(!e.attack || (e.attack.kind==='b' && e.kind==='u' && !e.ordered)){
-      const near=acquire(e, e.kind==='b'||e.hold?range:(e.attack?range:Math.max(w.sight,w.range)*T));
-      if(near&&(!e.attack||near.kind==='u')){ e.attack=near; e.ordered=false; } // automatisch gewählt
+  // manuelles Ziel kommt aus dem Auftrag (Gültigkeit prüft orderTick); exklusive Aufträge (Bewegung, Wartung) haben keine automatischen Ziele
+  if(manual) e.attack=o.t;
+  else if(k&&!ORDER[k].acquire) e.attack=null;
+  else if(e.attack&&!autoTargetOk(e,e.attack,w)) e.attack=null;
+  // automatisch Ziele suchen; Einheiten wechseln von einem Gebäude auf eine Einheit
+  if(!k||ORDER[k].acquire){
+    if(!e.attack||e.attack.kind==='b'&&e.kind==='u'){
+      const near=acquire(e,e.kind==='b'||k==='hold'?range:(e.attack?range:Math.max(w.sight,w.range)*T));
+      if(near&&(!e.attack||near.kind==='u')) e.attack=near;
     }
   }
   const t=e.attack;
-  if(!t){ // Angriffsmarsch fortsetzen bzw. abschließen
-    if(e.amove&&!e.path.length){ const [ux,uy]=tileOf(e); if(Math.hypot(ux-e.amove[0],uy-e.amove[1])<=1.5) e.amove=null; else moveTo(e,e.amove[0],e.amove[1]); }
-    return; }
+  if(!t){
+    // Angriffsmarsch fortsetzen bzw. am Ziel abschließen; KI-Wellen warten am Ziel auf ein neues
+    // Unerreichbares Zielfeld: die Wegfindung endet auf dem nächstgelegenen Ersatzfeld. Liefert sie von dort keinen Weg
+    // mehr oder steht die Einheit wieder auf dem Feld der letzten Planung, gilt das Ziel als erreicht (keine Endlosplanung).
+    if((k==='amove'||k==='raid')&&!o.arrived&&!e.path.length){
+      const [ux,uy]=tileOf(e);
+      const here=ux+','+uy;
+      let reached=Math.hypot(ux-o.x,uy-o.y)<=1.5;
+      if(!reached&&o.from!==here){
+        o.from=here;
+        moveTo(e,o.x,o.y);
+        reached=!e.path.length;
+      }
+      else reached=true;
+      if(reached&&e.owner===0&&!AIS[0]&&Math.hypot(ux-o.x,uy-o.y)>1.5) flash('Wegpunkt nicht erreichbar – nächstgelegene Position angefahren','info',e);
+      if(reached&&k==='amove') finishOrder(e);
+      else if(reached) o.arrived=true;
+    }
+    return;
+  }
   const d=distTo(e,t);
-  if(e.hold&&!e.ordered&&d>range&&e.kind==='u'){ e.attack=null; return; } // Stellung halten: nicht verfolgen
-  const indirect=w.weapon==='shell', tooClose=w.minRange&&d<w.minRange*T;
-  if(tooClose&&!e.ordered){ e.attack=null; return; }
+  // Stellung halten: nicht verfolgen
+  if(k==='hold'&&d>range&&e.kind==='u'){
+    e.attack=null;
+    return;
+  }
+  const indirect=w.weapon==='shell';
+  const tooClose=w.minRange&&d<w.minRange*T;
+  if(tooClose&&!manual){
+    e.attack=null;
+    return;
+  }
   const clear=d<=range&&!tooClose&&(indirect||hasLOS(e,t));
-  if(clear){ if(e.kind==='u'){ e.path=[]; } if(e.cd<=0) fire(e,t); else e.ang=Math.atan2(t.y-e.y,t.x-e.x); }
-  else if(d<=range&&e.kind==='b'){ e.attack=null; } // Turm ohne Sichtlinie: anderes Ziel suchen
-  else if(e.kind==='u'){ e.repath-=dt; if(e.repath<=0||!e.path.length){ e.repath=0.8; const tt=t.kind==='b'?[t.tx+Math.floor(t.w/2),t.ty+Math.floor(t.h/2)]:tileOf(t); moveTo(e,tt[0],tt[1]); } }
+  if(clear){
+    if(e.kind==='u') e.path=[];
+    if(e.cd<=0) fire(e,t);
+    else e.ang=Math.atan2(t.y-e.y,t.x-e.x);
+  }
+  // Turm ohne Sichtlinie: anderes Ziel suchen
+  else if(d<=range&&e.kind==='b') e.attack=null;
+  else if(e.kind==='u'){
+    e.repath-=dt;
+    if(e.repath<=0||!e.path.length){
+      e.repath=0.8;
+      const tt=t.kind==='b'?[t.tx+Math.floor(t.w/2),t.ty+Math.floor(t.h/2)]:tileOf(t);
+      moveTo(e,tt[0],tt[1]);
+    }
+  }
   else e.attack=null;
 }
 
@@ -586,8 +648,21 @@ function combat(e,dt){
 // Erobert feindliche Gebäude mit höchstens 50 % HP (nicht die Kommandozentrale), sabotiert sie sonst (−40 % HP)
 // und repariert eigene Gebäude sofort vollständig. Wird dabei verbraucht.
 function engineerAI(e){
-  const b=e.capture; if(!b) return; if(b.dead){ e.capture=null; return; }
-  if(distTo(e,b)>T*0.9){ if(!e.path.length){ e.repath=(e.repath||0)+1; if(e.repath>4){ e.capture=null; e.repath=0; return; } moveTo(e,b.tx+Math.floor(b.w/2),b.ty+Math.floor(b.h/2)); } return; }
+  const o=orderOf(e);
+  if(!o||o.k!=='capture') return;
+  const b=o.t;
+  if(distTo(e,b)>T*0.9){
+    if(!e.path.length){
+      e.repath=(e.repath||0)+1;
+      if(e.repath>4){
+        e.repath=0;
+        finishOrder(e);
+        return;
+      }
+      moveTo(e,o.x,o.y);
+    }
+    return;
+  }
   const nm=BUILDINGS[b.type].name;
   if(b.owner===e.owner){ b.hp=b.max; if(e.owner===0) flash('Ingenieur hat '+nm+' instand gesetzt','good',b); }
   // Eroberung; eine ausstehende Sammler-Lieferung verfällt (bezahlt hat der alte Besitzer)
@@ -610,6 +685,8 @@ function nearestRefinery(u){ let best=null,bd=1e9; for(const r of buildingsOf('r
 function harvesterAI(u,dt){
   const cap=UNITS.harvester.cap;
   if(u.state==='stopped') return; // bleibt stehen bis zum nächsten Befehl
+  // Bewegung und Wartung gehen vor; danach übernimmt die eigene Sammellogik wieder
+  if(orderOf(u)) return;
   if(u.state==='manual'){ if(!u.path.length) u.state='idle'; return; }
   if(u.state==='idle') u.state=u.cargo>=cap?'return':'seek';
   if(u.state==='seek'){
@@ -696,27 +773,281 @@ function formation(units,tx,ty,fn){ // gemeinsame Ankunftsformation (Quadrat ums
   const n=Math.ceil(Math.sqrt(units.length));
   units.forEach((u,i)=>fn(u,tx+i%n-Math.floor(n/2),ty+Math.floor(i/n)-Math.floor(n/2)));
 }
-function resetOrders(u){ u.capture=null; u.attack=null; u.ordered=false; u.amove=null; u.hold=false; u.raiding=false; u.servicing=false; u.serviceAt=null; }
-function issueMove(units,tx,ty){ if(units.some(u=>u.owner===0)) TUT.moved=true;
-  formation(units,tx,ty,(u,x,y)=>{ resetOrders(u); u.forced=true; if(u.type==='harvester'){ u.state='manual'; u.target=null; } moveTo(u,x,y); });
+// ===================== Auftragsverwaltung =====================
+// Jede Einheit hat eine Auftragsliste u.orders: orders[0] ist der aktive Auftrag, der Rest wartet in der Warteschlange.
+// Ohne Auftrag ist die Einheit untätig. u.attack ist nur das aktuelle Waffenziel; ein manuelles Ziel ist ein attack-Auftrag.
+// Spieler und KI erteilen Aufträge nur über command(); Gültigkeit und Abschluss prüft orderTick() zentral jeden Tick.
+// acquire: Einheit sucht während des Auftrags selbst Ziele und darf auf Treffer reagieren.
+// move: erzwungene Bewegung, endet am Ziel · amove: Angriffsmarsch, endet am Ziel
+// raid: KI-Welle wie amove, endet aber nicht am Ziel (die KI vergibt ein neues) · attack: manuelles Ziel, endet mit dem Ziel
+// capture: Ingenieur · service: Wartung, until = Ende bei diesem HP-Anteil (0 = bei Ankunft) · hold: endet nie von selbst
+const ORDER={
+  move:{name:'Bewegen',acquire:false,col:'#4cd37a'},
+  amove:{name:'Angriffsmarsch',acquire:true,col:'#ff9a3a'},
+  raid:{name:'Angriffswelle',acquire:true,col:'#ff9a3a'},
+  attack:{name:'Angriff',acquire:false,col:'#ff5a5a'},
+  capture:{name:'Ingenieureinsatz',acquire:false,col:'#5ab0ff'},
+  service:{name:'Wartung',acquire:false,col:'#5ab0ff'},
+  hold:{name:'Stellung halten',acquire:true,col:'#f2c94c'},
+};
+const orderOf=u=>u.orders&&u.orders[0]||null;
+const orderKind=u=>{
+  const o=orderOf(u);
+  return o?o.k:null;
+};
+// Automatische Reaktionen dürfen den aktiven Auftrag nur nach diesen Regeln unterbrechen:
+// defend = Basisverteidigung des Spielers (nur untätige Einheiten), retaliate = Gegenwehr bei Treffer,
+// alarm = KI-Alarm (bricht auch Bewegungen ab, nicht Wellen und Wartung)
+const REACT={
+  defend:k=>!k,
+  retaliate:k=>!k||ORDER[k].acquire,
+  alarm:k=>!k||k==='move'||k==='amove'||k==='hold',
+};
+function react(u,src,why){
+  const k=orderKind(u);
+  if(!REACT[why](k)) return false;
+  if(k==='move') clearOrders(u);
+  u.attack=src;
+  return true;
+}
+function clearOrders(u){
+  u.orders.length=0;
+  u.attack=null;
+}
+// Neuer Auftrag: ersetzt alle bisherigen, mit queue=true kommt er ans Ende der Warteschlange.
+// „Stellung halten“ ist immer der letzte Auftrag: ein angehängter Auftrag ersetzt ihn (aktiv oder wartend).
+function command(u,o,queue){
+  if(!queue||orderKind(u)==='hold') clearOrders(u);
+  else u.orders=u.orders.filter(w=>w.k!=='hold');
+  u.orders.push(o);
+  if(u.orders.length===1) startOrder(u,o);
+}
+function startOrder(u,o){
+  if(o.k==='attack'){
+    u.attack=o.t;
+    u.repath=0;
+    return;
+  }
+  if(o.k==='hold'){
+    u.path=[];
+    return;
+  }
+  if(u.type==='harvester'){
+    u.state='manual';
+    u.target=null;
+  }
+  u.repath=0;
+  if(o.k==='service'){
+    // erreichbaren Platz in der Reparaturzone suchen; ohne Platz bleibt der Weg leer und orderTick sucht weiter
+    const spot=serviceSpot(u,o.t,o.x,o.y,o.bad||[]);
+    if(!spot){
+      u.path=[];
+      return;
+    }
+    [o.x,o.y]=spot;
+  }
+  moveTo(u,o.x,o.y);
+}
+// Wartungsplatz: begehbares Feld direkt am Gebäude (innerhalb der Reparaturzone), das die Einheit tatsächlich erreicht.
+// Bevorzugt das Feld, das (px,py) am nächsten liegt; geprüft werden alle angrenzenden Felder (Fabrik: höchstens 16).
+function serviceSpot(u,b,px,py,bad){
+  const cands=[];
+  for(let y=b.ty-1;y<=b.ty+b.h;y++) for(let x=b.tx-1;x<=b.tx+b.w;x++){
+    if(!passable(x,y)||bad.includes(x+','+y)) continue;
+    cands.push([x,y,Math.hypot(x-px,y-py)]);
+  }
+  cands.sort((a,c)=>a[2]-c[2]);
+  const [hx,hy]=tileOf(u);
+  for(const [x,y] of cands){
+    if(x===hx&&y===hy) return [x,y];
+    const p=pathFor(u,x,y);
+    const end=p[p.length-1];
+    if(end&&end[0]===x&&end[1]===y) return [x,y];
+  }
+  return null;
+}
+// Angekommen, aber außerhalb der Reparaturzone: anderen Platz, dann andere Einrichtung, sonst Abbruch mit Hinweis
+function serviceRetry(u,o){
+  // abgedrängt (z. B. von anderen Einheiten): zurück auf den Platz. Blockiert ist er erst, wenn kein Weg mehr hinführt
+  // oder die Einheit wieder auf dem Feld des letzten Versuchs steht (kein Fortschritt).
+  const [hx,hy]=tileOf(u);
+  const here=hx+','+hy;
+  if(o.x!==undefined&&o.from!==here){
+    o.from=here;
+    moveTo(u,o.x,o.y);
+    if(u.path.length) return;
+  }
+  o.bad=(o.bad||[]).concat(o.x+','+o.y);
+  const spot=o.bad.length<=3?serviceSpot(u,o.t,o.x,o.y,o.bad):null;
+  if(spot){
+    [o.x,o.y]=spot;
+    moveTo(u,o.x,o.y);
+    return;
+  }
+  o.tried=(o.tried||[]).concat(o.t.id);
+  let alt=null;
+  for(const b of buildingsOf(svcType(u),u.owner)) if(!o.tried.includes(b.id)&&(!alt||distTo(u,b)<distTo(u,alt))) alt=b;
+  if(alt){
+    o.t=alt;
+    o.bad=[];
+    [o.x,o.y]=dockTile(alt);
+    startOrder(u,o);
+    return;
+  }
+  if(u.owner===0&&!AIS[0]) flash('Wartung abgebrochen: kein erreichbarer Wartungsplatz','alert',u);
+  finishOrder(u);
+}
+// Auftrag abgeschlossen oder abgebrochen: nächster gültiger aus der Warteschlange, sonst keine Restzustände
+function finishOrder(u){
+  const o=u.orders.shift();
+  if(o&&o.k==='attack'&&u.attack===o.t) u.attack=null;
+  activateNext(u);
+}
+// Wartende Aufträge, deren Ziel inzwischen ungültig ist, werden übersprungen (Wartung sucht ein Ersatzgebäude)
+function activateNext(u){
+  while(u.orders.length){
+    const next=u.orders[0];
+    if(orderValid(u,next)||next.k==='service'&&retargetService(u,next)){
+      startOrder(u,next);
+      return;
+    }
+    engineerNote(u,next);
+    u.orders.shift();
+  }
+  u.path=[];
+}
+function retargetService(u,o){
+  const alt=nearestOwn(u,svcType(u));
+  if(!alt) return false;
+  o.t=alt;
+  o.bad=[];
+  [o.x,o.y]=dockTile(alt);
+  return true;
+}
+const svcType=u=>isInf(u.type)?'barracks':'factory';
+function nearestOwn(u,type){
+  let best=null;
+  for(const b of buildingsOf(type,u.owner)) if(!best||distTo(u,b)<distTo(u,best)) best=b;
+  return best;
+}
+// Ungültige Ziele, zentral für alle Auftragsarten
+function orderValid(u,o){
+  const t=o.t;
+  if(o.k==='attack') return !!t&&!t.dead&&t.owner!==u.owner&&!(t.kind==='u'&&!canSee(u.owner,t)&&distTo(u,t)>UNITS[u.type].sight*T);
+  if(o.k==='capture') return !!t&&!t.dead&&engineerActOk(u,t,o.act);
+  if(o.k==='service') return !!t&&!t.dead&&t.owner===u.owner;
+  return true;
+}
+// Ingenieur: die beim Befehl beabsichtigte Aktion muss noch möglich sein (kein Verbrauch für intakte eigene Gebäude)
+function engineerAct(u,b){
+  if(b.owner===u.owner) return 'repair';
+  return b.type!=='hq'&&b.hp<=b.max*0.5?'capture':'sabotage';
+}
+// Die gespeicherte Aktion muss genau die sein, die bei Ankunft ausgeführt würde (gleiche Entscheidung wie beim Befehl)
+function engineerActOk(u,b,act){
+  if(act==='repair') return b.owner===u.owner&&b.hp<b.max;
+  if(act) return engineerAct(u,b)===act;
+  return b.owner!==u.owner||b.hp<b.max;
+}
+// Spieler erfährt, warum ein Ingenieur stehen bleibt statt sich zu verbrauchen
+function engineerNote(u,o){
+  if(o.k==='capture'&&o.t&&!o.t.dead&&u.owner===0&&!AIS[0]) flash('Ingenieureinsatz abgebrochen – Gebäudezustand geändert','info',u);
+}
+function orderTick(u){
+  const o=orderOf(u);
+  if(!o) return;
+  if(!orderValid(u,o)){
+    // Wartungsgebäude verloren: nächstes eigenes gleichen Typs, sonst endet die Wartung
+    if(o.k==='service'&&retargetService(u,o)) startOrder(u,o);
+    else {
+      engineerNote(u,o);
+      finishOrder(u);
+    }
+    return;
+  }
+  if(o.k==='move'&&!u.path.length) finishOrder(u);
+  else if(o.k==='service'&&!u.path.length&&distTo(u,o.t)>REP.zone*T) serviceRetry(u,o);
+  // Wartung endet erst an der Fabrik und bei erreichter Reparaturgrenze (until 0 = bei Ankunft)
+  else if(o.k==='service'&&!u.path.length&&u.hp>=u.max*(o.until||0)) finishOrder(u);
+  // angekommen, aber ohne Credits keine Reparatur: Spieler erfährt, warum die Einheit wartet
+  else if(o.k==='service'&&!u.path.length&&u.owner===0&&!AIS[0]&&credits[0]<1&&gameTime-(orderTick.noCash||-99)>20){
+    orderTick.noCash=gameTime;
+    flash('Wartung pausiert: keine Credits für die Reparatur','alert',u);
+  }
+}
+// Zielpunkt eines Auftrags in Weltkoordinaten (für Anzeige und Warteschlange), null bei „Stellung halten“
+function orderPoint(o){
+  // feindliche Einheiten nur anzeigen, solange sie sichtbar sind
+  if(o.k==='attack'||o.k==='capture') return o.t&&!o.t.dead&&(o.t.kind==='b'||canSee(1-o.t.owner,o.t))?[o.t.x,o.t.y]:null;
+  if(o.x===undefined) return null;
+  return [o.x*T+T/2,o.y*T+T/2];
+}
+function issueMove(units,tx,ty,queue){
+  if(units.some(u=>u.owner===0)) TUT.moved=true;
+  formation(units,tx,ty,(u,x,y)=>command(u,{k:'move',x,y},queue));
 }
 // Angriffsmarsch: zum Ziel bewegen, unterwegs alles in Sichtweite bekämpfen
-function issueAttackMove(units,tx,ty){ if(units.some(u=>u.owner===0)) TUT.amove=true;
-  const armed=units.filter(u=>UNITS[u.type].dmg), rest=units.filter(u=>!UNITS[u.type].dmg);
-  formation(armed,tx,ty,(u,x,y)=>{ resetOrders(u); u.forced=false; u.amove=[x,y]; moveTo(u,x,y); });
-  if(rest.length) issueMove(rest,tx,ty);
+function issueAttackMove(units,tx,ty,queue){
+  if(units.some(u=>u.owner===0)) TUT.amove=true;
+  const armed=units.filter(u=>UNITS[u.type].dmg);
+  const rest=units.filter(u=>!UNITS[u.type].dmg);
+  formation(armed,tx,ty,(u,x,y)=>command(u,{k:'amove',x,y},queue));
+  if(rest.length) issueMove(rest,tx,ty,queue);
 }
-function issueStop(units){ for(const u of units){ resetOrders(u); u.forced=false; u.path=[]; u.servicing=false; if(u.type==='harvester'){ u.state='stopped'; u.target=null; } } }
-// Wartung: Fahrzeuge zur Waffenfabrik, Infanterie zur Kaserne (löscht alle vorherigen Aufträge)
+function issueAttack(units,t,queue){
+  let n=0;
+  for(const u of units) if(UNITS[u.type].dmg){
+    command(u,{k:'attack',t},queue);
+    n++;
+  }
+  return n;
+}
+function issueCapture(units,b,queue){
+  for(const u of units) command(u,{k:'capture',t:b,act:engineerAct(u,b),x:b.tx+Math.floor(b.w/2),y:b.ty+Math.floor(b.h/2)},queue);
+}
+function issueStop(units){
+  for(const u of units){
+    clearOrders(u);
+    u.path=[];
+    if(u.type==='harvester'){
+      u.state='stopped';
+      u.target=null;
+    }
+  }
+}
 // Wartungsfähig: alle Fahrzeuge an der Waffenfabrik, Infanterie an der Kaserne (gleiche Einteilung wie die Reparatur)
 const serviceUnits=(units,bld)=>units.filter(u=>bld.type==='factory'?!isInf(u.type):bld.type==='barracks'&&isInf(u.type));
-function issueService(units,bld){ units.forEach((u,i)=>{ resetOrders(u); u.forced=true; if(u.type==='harvester'){ u.state='manual'; u.target=null; } moveTo(u,bld.tx+(i%bld.w),bld.ty+bld.h); }); }
-function issueHold(units){ for(const u of units){ if(!UNITS[u.type].dmg) continue; resetOrders(u); u.forced=false; u.path=[]; u.hold=true; } }
+// Spieler: Wartung dauert bis zur vollständigen Reparatur; ein neuer direkter Befehl bricht sie ab
+function issueService(units,bld,queue){
+  units.forEach((u,i)=>command(u,{k:'service',t:bld,x:bld.tx+(i%bld.w),y:bld.ty+bld.h,until:1},queue));
+}
+function issueHold(units,queue){
+  for(const u of units) if(UNITS[u.type].dmg) command(u,{k:'hold'},queue);
+}
 let cmdMode=null;
 function cmdSel(){ return selected.filter(u=>u.kind==='u'&&u.owner===0); }
-function startAttackMove(){ if(paused||gameOver) return; const us=cmdSel(); if(!us.length){ flash('Einheiten auswählen'); sfx('deny'); return; } cmdMode='amove'; flash('Angriffsmarsch: Ziel anklicken (Rechtsklick bricht ab)'); sfx('click'); }
+function startAttackMove(){
+  if(paused||gameOver) return;
+  const us=cmdSel();
+  if(!us.length){
+    flash('Einheiten auswählen');
+    sfx('deny');
+    return;
+  }
+  cmdMode='amove';
+  flash('Angriffsmarsch: Ziel anklicken (Umschalt: Wegpunkte, Rechtsklick bricht ab)');
+  sfx('click');
+}
 function doStop(){ if(paused||gameOver) return; cmdMode=null; const us=cmdSel(); if(!us.length) return; issueStop(us); flash('Halt'); sfx('click'); }
-function doHold(){ if(paused||gameOver) return; cmdMode=null; const us=cmdSel(); if(!us.length) return; issueHold(us); flash('Stellung halten'); sfx('click'); }
+function doHold(queue){
+  if(paused||gameOver) return;
+  cmdMode=null;
+  const us=cmdSel();
+  if(!us.length) return;
+  issueHold(us,queue);
+  flash(queue?'Stellung halten (in Warteschlange)':'Stellung halten');
+  sfx('click');
+}
 // Mitgelieferter Sammler: wird erzeugt, sobald ein freier Platz existiert (Wiederholung jede Sekunde)
 function deliverHarvester(b){ const sp=freeSpotNear(b); if(!sp) return false; addUnit('harvester',sp[0]*T+T/2,sp[1]*T+T/2,b.owner); b.pendingHarv=false; if(b.owner===0) flash('Raffinerie in Betrieb – Sammler geliefert'); return true; }
 const spawnRR=[0,0];
@@ -821,18 +1152,33 @@ function frontier(ai,fromX,fromY,awayFromHome){
   return best;
 }
 function aiScout(ai){
-  const cfg=ai.cfg; if(ai.scout&&ai.scout.dead){ ai.scout=null; ai.scoutLost=gameTime; }
+  const cfg=ai.cfg;
+  if(ai.scout&&ai.scout.dead){
+    ai.scout=null;
+    ai.scoutLost=gameTime;
+  }
   if(gameTime<cfg.scoutAt) return;
   let sc=ai.scout;
-  if(!sc){ if(gameTime-(ai.scoutLost||-999)<cfg.scoutEvery) return;
-    sc=entities.find(e=>e.owner===ai.o&&e.type==='rifle'&&!e.raiding&&!e.servicing); if(!sc) return;
-    ai.scout=sc; sc.scouting=true; sc.scoutDest=null; }
+  if(!sc){
+    if(gameTime-(ai.scoutLost||-999)<cfg.scoutEvery) return;
+    sc=entities.find(e=>e.owner===ai.o&&e.type==='rifle'&&!aiBusy(e));
+    if(!sc) return;
+    ai.scout=sc;
+    sc.scouting=true;
+    sc.scoutDest=null;
+  }
   if(!sc.path.length&&!sc.attack){
     const [ux,uy]=tileOf(sc), f=frontier(ai,ux,uy,true);
-    if(!f){ sc.scouting=false; ai.scout=null; return; } // alles erkundet
-    sc.forced=true; moveTo(sc,f[0],f[1]); }
+    // alles erkundet
+    if(!f){
+      sc.scouting=false;
+      ai.scout=null;
+      return;
+    }
+    command(sc,{k:'move',x:f[0],y:f[1]});
+  }
   // Späher meidet Kämpfe: flieht bei Treffer weiter
-  if(sc.attack){ sc.attack=null; }
+  if(sc.attack) sc.attack=null;
 }
 
 // ===================== Schwierigkeitsgrade =====================
@@ -857,11 +1203,16 @@ function makeAI(o,cfg){
   return {o,cfg,timer:0,wave:cfg.wave,lastAttack:-999,orders:orders.concat(late),alertT:-99,waves:0,intel:new Map(),scout:null};
 }
 const AIS=[null,null];
+// Einheiten einer Welle oder in Wartung stehen der Basis nicht zur Verfügung
+const aiBusy=u=>{
+  const k=orderKind(u);
+  return k==='raid'||k==='service';
+};
 const hqOf=o=>buildingsOf('hq',o)[0]||entities.find(e=>e.owner===o&&e.kind==='b');
 function aiAlert(ai,src){ // Verteidigung: freie Einheiten in Basisnähe reagieren
   if(gameTime-ai.alertT<3) return; ai.alertT=gameTime;
   const hq=hqOf(ai.o); if(!hq||Math.hypot(src.x-hq.x,src.y-hq.y)>18*T) return;
-  for(const u of entities) if(u.owner===ai.o&&u.kind==='u'&&u.type!=='harvester'&&!u.raiding&&!u.servicing){ u.attack=src; u.ordered=false; }
+  for(const u of entities) if(u.owner===ai.o&&u.kind==='u'&&u.type!=='harvester') react(u,src,'alarm');
 }
 function aiFindSpot(o,type){
   const d=BUILDINGS[type], c=hqOf(o); if(!c) return null; let cands=[];
@@ -900,7 +1251,7 @@ function aiUpdate(ai,dt){
   if(cfg.targeting!=='near'){ const hq=hqOf(o); const threat=hq&&[...ai.intel.values()].some(r=>r.kind==='u'&&gameTime-r.t<10&&Math.hypot(r.x-hq.x,r.y-hq.y)<18*T);
     const want=threat?'defense':'production'; if(PRIO[o][0]!==want) setPriority(o,want); }
   const army=entities.filter(e=>e.owner===o&&e.kind==='u'&&e.type!=='harvester'&&!e.scouting);
-  const home=army.filter(e=>!e.raiding&&!e.servicing);
+  const home=army.filter(e=>!aiBusy(e));
   // Wirtschaft zuerst: Sammler ersetzen
   if(buildingsOf('factory',o).length&&hasRef&&harv<harvGoal&&!P.vehicle.some(i=>i.type==='harvester')) enqueue('harvester',o);
   const armyCap=Math.round(cfg.waveCap*1.6)+4, armyFull=army.length>=armyCap;
@@ -917,12 +1268,12 @@ function aiUpdate(ai,dt){
     const inf=home.filter(u=>isInf(u.type)).slice(0,cfg.probe);
     if(inf.length>=Math.min(2,cfg.probe)){ ai.probed=true; const hq=hqOf(o)||inf[0], recs=known(ai,r=>r.kind==='b');
       const dest=recs.length?intelTile(recs.sort((a,b)=>Math.hypot(a.x-hq.x,a.y-hq.y)-Math.hypot(b.x-hq.x,b.y-hq.y))[0]):(frontier(ai,hq.tx,hq.ty,true)||[MW-1-hq.tx,MH-1-hq.ty]);
-      formation(inf,dest[0],dest[1],(u,x,y)=>{ u.raiding=true; u.forced=false; u.amove=[x,y]; moveTo(u,x,y); }); }
+      formation(inf,dest[0],dest[1],(u,x,y)=>command(u,{k:'raid',x,y})); }
   }
   // Raider-Überfall: drei freie Raider jagen bekannte Sammler/Raffinerien
   if(cfg.targeting!=='near'){ const rd=home.filter(u=>u.type==='raider'); const eco=known(ai,r=>r.type==='harvester'||r.type==='refinery');
     if(rd.length>=3&&eco.length&&gameTime-(ai.lastRaid||-999)>60){ ai.lastRaid=gameTime; const r=eco[Math.floor(srand()*eco.length)], d=intelTile(r);
-      formation(rd,d[0],d[1],(u,x,y)=>{ u.raiding=true; u.forced=false; u.amove=[x,y]; moveTo(u,x,y); }); } }
+      formation(rd,d[0],d[1],(u,x,y)=>command(u,{k:'raid',x,y})); } }
   // Angriffswellen: höchstens ai.wave Einheiten (gemischt), Rest bleibt als Verteidigungsreserve.
   // Ziele stammen nur aus dem Gedächtnis: die Welle rückt per Angriffsmarsch zum zuletzt bekannten Ort vor.
   const reserve=Math.max(2,Math.ceil(ai.wave*0.5));
@@ -938,27 +1289,44 @@ function aiUpdate(ai,dt){
     // gemischte Gruppe: reihum je Einheitentyp auswählen
     const byType={}; for(const u of home) (byType[u.type]=byType[u.type]||[]).push(u);
     const group=[]; let added=true; while(group.length<ai.wave&&added){ added=false; for(const k in byType){ if(group.length>=ai.wave) break; const u=byType[k].shift(); if(u){ group.push(u); added=true; } } }
-    formation(group,dest[0],dest[1],(u,x,y)=>{ u.raiding=true; u.attack=null; u.ordered=false; u.forced=false; u.amove=[x,y]; moveTo(u,x,y); });
+    formation(group,dest[0],dest[1],(u,x,y)=>command(u,{k:'raid',x,y}));
     ai.lastAttack=gameTime; ai.wave=Math.min(cfg.waveCap,ai.wave+cfg.waveGrow); ai.waves++; ai.lastWave=group.length;
     if(foe===0) flash('Feindliche Truppen im Anmarsch!');
   }
   // schwere KI: stark beschädigte Fahrzeuge fahren zur Wartung an die Waffenfabrik
-  // Wartung ist exklusiv: alle früheren Aufträge (Welle, Angriffsmarsch, Ziel) werden gelöscht; danach entscheidet die KI neu
-  // Jedes wartende Fahrzeug kennt seine Fabrik; fällt sie weg oder wird erobert, geht es zur nächsten, ohne Fabrik endet die Wartung samt Weg.
-  const facs=buildingsOf('factory',o), nearFac=u=>facs.reduce((b,f)=>!b||distTo(u,f)<distTo(u,b)?f:b,null);
-  const sendService=(u,f)=>{ u.serviceAt=f; u.forced=true; moveTo(u,...dockTile(f)); };
-  if(cfg.retreat&&facs.length) for(const u of army) if(!isInf(u.type)&&u.hp<u.max*0.35&&!u.servicing){ resetOrders(u); u.servicing=true; sendService(u,nearFac(u)); }
-  for(const u of army) if(u.servicing){
-    if(u.hp>=u.max*0.95){ u.servicing=false; u.serviceAt=null; u.forced=false; continue; }
-    const at=u.serviceAt; if(at&&!at.dead&&at.owner===o) continue;
-    const f=nearFac(u); if(f) sendService(u,f); else { u.servicing=false; u.serviceAt=null; u.forced=false; u.path=[]; } }
-  const raiders=army.filter(e=>e.raiding);
+  // Wartung ist exklusiv: der Wartungsauftrag ersetzt alle früheren (Welle, Angriffsmarsch, Ziel); danach entscheidet die KI neu.
+  // Ende bei 95 % HP sowie Wechsel der Fabrik bei Verlust oder Eroberung regelt die Auftragsverwaltung (orderTick).
+  if(cfg.retreat) for(const u of army) if(!isInf(u.type)&&u.hp<u.max*0.35&&orderKind(u)!=='service'){
+    const f=nearestOwn(u,'factory');
+    if(!f) break;
+    const [x,y]=dockTile(f);
+    command(u,{k:'service',t:f,x,y,until:0.95});
+  }
+  const raiders=army.filter(e=>orderKind(e)==='raid');
   // schwere KI: angeschlagene Welle zieht sich zurück
-  if(cfg.retreat&&raiders.length&&raiders.length<=Math.max(2,ai.wave*0.25)){ const hq=hqOf(o); if(hq) for(const u of raiders){ u.raiding=false; u.attack=null; u.forced=true; moveTo(u,o===1?hq.tx+hq.w-2:hq.tx+1,o===1?hq.ty-3:hq.ty+hq.h+2); } }
-  for(const u of raiders) if(!u.attack&&!u.path.length){
-    let best=null,bd=1e9; for(const r of ai.intel.values()){ const d=Math.hypot(r.x-u.x,r.y-u.y); if(d<bd){bd=d;best=r;} }
+  if(cfg.retreat&&raiders.length&&raiders.length<=Math.max(2,ai.wave*0.25)){
+    const hq=hqOf(o);
+    if(hq) for(const u of raiders) command(u,{k:'move',x:o===1?hq.tx+hq.w-2:hq.tx+1,y:o===1?hq.ty-3:hq.ty+hq.h+2});
+  }
+  for(const u of raiders) if(orderKind(u)==='raid'&&!u.attack&&!u.path.length){
+    let best=null,bd=1e9;
+    for(const r of ai.intel.values()){
+      const d=Math.hypot(r.x-u.x,r.y-u.y);
+      if(d<bd){
+        bd=d;
+        best=r;
+      }
+    }
     const dest=best?intelTile(best):frontier(ai,...tileOf(u),false);
-    if(dest){ u.amove=dest; moveTo(u,dest[0],dest[1]); } else u.raiding=false; }
+    if(!dest){
+      finishOrder(u);
+      continue;
+    }
+    const w=orderOf(u);
+    [w.x,w.y]=dest;
+    w.arrived=false;
+    moveTo(u,w.x,w.y);
+  }
   credits[o]+=cfg.trickle;
 }
 
@@ -1064,14 +1432,15 @@ var update=function(dt){
   for(const e of list){
     if(e.dead) continue;
     if(e.kind==='b'){ combat(e,dt); continue; }
+    orderTick(e);
     if(e.type==='harvester') harvesterAI(e,dt); else if(e.type==='engineer') engineerAI(e); else combat(e,dt);
     if(e.path.length){
       const [px,py]=e.path[0];
       if(!passable(px,py)){ const g=e.path[e.path.length-1]; moveTo(e,g[0],g[1]); if(!e.path.length) continue; }
       const [qx,qy]=e.path[0], tx=qx*T+T/2, ty=qy*T+T/2, dx=tx-e.x, dy=ty-e.y, d=Math.hypot(dx,dy), s=UNITS[e.type].speed*60*dt*(FACTION[e.owner]==='schwarm'&&!isInf(e.type)&&e.type!=='harvester'?1.2:1); // Schwarm-Tempo nur für Kampffahrzeuge
-      if(d<=s){ e.x=tx; e.y=ty; e.path.shift(); if(!e.path.length) e.forced=false; }
+      if(d<=s){ e.x=tx; e.y=ty; e.path.shift(); }
       else { e.x+=dx/d*s; e.y+=dy/d*s; e.hang=Math.atan2(dy,dx); if(!e.attack||e.type!=='tank') e.ang=e.hang; e.wp=(e.wp||0)+s; if((e.type==='tank'||e.type==='harvester')&&(e.tr=(e.tr||0)+s)>5){ e.tr=0; addTread(e.x,e.y,e.hang,e.type==='tank'?9:9); } }
-    } else e.forced=false;
+    }
   }
   // Trennung
   const us=entities.filter(e=>e.kind==='u');
@@ -1346,10 +1715,7 @@ function draw(){
     } else { const d=UNITS[e.type];
       if(sel||e.hp<e.max) hpBar(e.x-12,e.y-d.r-10,24,e.hp/e.max);
       if(sel){ selBrackets(e.x-d.r-4,e.y-d.r-4,d.r*2+8,d.r*2+8);
-        if(e.hold){ cx.fillStyle='#f2c94c'; cx.font='bold 9px sans-serif'; cx.textAlign='center'; cx.fillText('⛨',e.x,e.y+d.r+14); }
-        if(e.amove&&!e.attack){ cx.strokeStyle='#ff9a3a99'; cx.setLineDash([3,4]); cx.beginPath(); cx.moveTo(e.x,e.y); cx.lineTo(e.amove[0]*T+T/2,e.amove[1]*T+T/2); cx.stroke(); cx.setLineDash([]); }
-        if(e.attack&&!e.attack.dead){ cx.strokeStyle='#ff5a5a88'; cx.beginPath(); cx.moveTo(e.x,e.y); cx.lineTo(e.attack.x,e.attack.y); cx.stroke(); }
-        else if(e.path.length){ const p=e.path[e.path.length-1]; cx.strokeStyle='#4cd37a66'; cx.beginPath(); cx.moveTo(e.x,e.y); cx.lineTo(p[0]*T+T/2,p[1]*T+T/2); cx.stroke(); } } }
+        if(e.owner===0) drawOrders(e,d); } }
   }
   // Weicher Nebel des Krieges
   cx.imageSmoothingEnabled=true; cx.drawImage(fogC,(rx/T)-0.5,(ry/T)-0.5,rw/T+1,rh/T+1,rx-T/2,ry-T/2,rw+T,rh+T);
@@ -1370,7 +1736,109 @@ function draw(){
     cx.strokeStyle='#4cd37a'; cx.lineWidth=1; cx.strokeRect(mouse.sx,mouse.sy,mouse.x-mouse.sx,mouse.y-mouse.sy);
     cx.fillStyle='rgba(76,211,122,.08)'; cx.fillRect(mouse.sx,mouse.sy,mouse.x-mouse.sx,mouse.y-mouse.sy);
   }
-  const hov=hoverEntity(); cv.style.cursor = cmdMode?'crosshair' : placing?'copy' : hov&&hov.owner===1&&selected.some(s=>s.owner===0&&weaponOf(s).dmg)?'crosshair':hov&&hov.owner===0?'pointer':'default';
+  drawPathPreview();
+  const hov=hoverEntity();
+  setCursor(mouse.inside&&!mouse.down?contextAction(hov,Math.floor((mouse.x+cam.x)/T),Math.floor((mouse.y+cam.y)/T)):null);
+}
+// Auftragswarteschlange einer ausgewählten Einheit: aktueller Weg gepunktet, danach jeder Auftrag als Linie mit Nummer
+function drawOrders(e,d){
+  const o0=orderOf(e);
+  if(e.path.length){
+    cx.strokeStyle=(o0?ORDER[o0.k].col:'#9fb2bc')+'88';
+    cx.setLineDash([2,4]);
+    cx.beginPath();
+    cx.moveTo(e.x,e.y);
+    for(const [px,py] of e.path) cx.lineTo(px*T+T/2,py*T+T/2);
+    cx.stroke();
+    cx.setLineDash([]);
+  }
+  if(e.attack&&!e.attack.dead){
+    cx.strokeStyle='#ff5a5a88';
+    cx.beginPath();
+    cx.moveTo(e.x,e.y);
+    cx.lineTo(e.attack.x,e.attack.y);
+    cx.stroke();
+  }
+  let lx=e.x, ly=e.y;
+  e.orders.forEach((o,i)=>{
+    const p=orderPoint(o);
+    if(!p) return;
+    const col=ORDER[o.k].col;
+    if(i>0){
+      cx.strokeStyle=col+'99';
+      cx.setLineDash([5,4]);
+      cx.beginPath();
+      cx.moveTo(lx,ly);
+      cx.lineTo(p[0],p[1]);
+      cx.stroke();
+      cx.setLineDash([]);
+    }
+    cx.fillStyle=col;
+    cx.beginPath();
+    cx.arc(p[0],p[1],3,0,7);
+    cx.fill();
+    if(e.orders.length>1){
+      cx.font='bold 9px sans-serif';
+      cx.textAlign='center';
+      cx.fillText(String(i+1),p[0],p[1]-6);
+    }
+    lx=p[0];
+    ly=p[1];
+  });
+  if(e.orders.some(o=>o.k==='hold')){
+    cx.fillStyle='#f2c94c';
+    cx.font='bold 9px sans-serif';
+    cx.textAlign='center';
+    cx.fillText('⛨',e.x,e.y+d.r+14);
+  }
+}
+// Wegvorschau bei gedrückter Umschalttaste: Weg vom letzten Wegpunkt der Auswahl zum Mauszeiger (nur bei Feldwechsel neu berechnet)
+let previewKey='', previewPath=[];
+function drawPathPreview(){
+  const us=cmdSel();
+  if(!(keys.ShiftLeft||keys.ShiftRight)||!us.length||!mouse.inside||placing) return;
+  const u=us[0];
+  let from=tileOf(u);
+  for(const o of u.orders){
+    const p=orderPoint(o);
+    if(p) from=[Math.floor(p[0]/T),Math.floor(p[1]/T)];
+  }
+  const tx=Math.floor((mouse.x+cam.x)/T), ty=Math.floor((mouse.y+cam.y)/T);
+  const key=from+'|'+tx+','+ty;
+  if(key!==previewKey){
+    previewKey=key;
+    previewPath=tx>=0&&ty>=0&&tx<MW&&ty<MH?findPath(from[0],from[1],tx,ty):[];
+  }
+  cx.save();
+  cx.translate(-cam.x,-cam.y);
+  cx.strokeStyle=cmdMode==='amove'?'#ff9a3acc':'#e8fff0aa';
+  cx.setLineDash([3,5]);
+  cx.beginPath();
+  cx.moveTo(from[0]*T+T/2,from[1]*T+T/2);
+  for(const [px,py] of previewPath) cx.lineTo(px*T+T/2,py*T+T/2);
+  cx.stroke();
+  cx.restore();
+}
+// Kontextabhängige Mauszeiger (eigene SVG-Grafiken, gemeinfrei/CC0); Hotspot in der Mitte
+const CURSOR_SVG={
+  move:'<circle cx="16" cy="16" r="9" fill="none" stroke="#4cd37a" stroke-width="2.5"/><circle cx="16" cy="16" r="2.5" fill="#4cd37a"/>',
+  attack:'<circle cx="16" cy="16" r="9" fill="none" stroke="#ff5a5a" stroke-width="2.5"/><path d="M16 2v9M16 21v9M2 16h9M21 16h9" stroke="#ff5a5a" stroke-width="2.5"/>',
+  amove:'<circle cx="16" cy="16" r="9" fill="none" stroke="#ff9a3a" stroke-width="2.5" stroke-dasharray="4 3"/><path d="M16 4v7M16 21v7M4 16h7M21 16h7" stroke="#ff9a3a" stroke-width="2.5"/>',
+  capture:'<path d="M10 28V5" stroke="#5ab0ff" stroke-width="2.5"/><path d="M11 5h14l-4 5 4 5H11z" fill="#5ab0ff"/>',
+  sabotage:'<circle cx="15" cy="18" r="8" fill="#ff9a3a"/><path d="M20 11l5-6" stroke="#ff9a3a" stroke-width="2.5"/><circle cx="26" cy="4" r="2" fill="#ffe08a"/>',
+  repair:'<path d="M8 25l11-11M20 6a6 6 0 1 0 6 6l-4 1-3-3z" fill="none" stroke="#4cd37a" stroke-width="3" stroke-linecap="round"/>',
+  service:'<path d="M8 25l11-11M20 6a6 6 0 1 0 6 6l-4 1-3-3z" fill="none" stroke="#5ab0ff" stroke-width="3" stroke-linecap="round"/>',
+  harvest:'<path d="M16 4l9 12-9 12-9-12z" fill="#4cd37a" stroke="#1d5c34" stroke-width="1.5"/>',
+  rally:'<path d="M10 28V5" stroke="#4cd37a" stroke-width="2.5"/><path d="M11 5h14l-4 5 4 5H11z" fill="#4cd37a"/>',
+};
+const CURSORS={select:'pointer',place:'copy',deny:'not-allowed'};
+for(const k in CURSOR_SVG) CURSORS[k]=`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g stroke-linejoin="round">'+CURSOR_SVG[k]+'</g></svg>')}") 16 16, crosshair`;
+let cursorKey;
+function setCursor(k){
+  if(k===cursorKey) return;
+  cursorKey=k;
+  cv.style.cursor=CURSORS[k]||'default';
+  cv.dataset.cursor=k||'';
 }
 function selBrackets(x,y,w,h){ const l=Math.min(8,w/3); cx.strokeStyle='#e8fff0'; cx.lineWidth=1.5; cx.beginPath();
   for(const [px,py,dx,dy] of [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){ cx.moveTo(px+dx*l,py); cx.lineTo(px,py); cx.lineTo(px,py+dy*l); } cx.stroke(); cx.lineWidth=1; }
@@ -1636,10 +2104,44 @@ function updateUI(){
   if(!selected.length) inf.textContent='Nichts ausgewählt';
   else if(selected.length===1){ const e=selected[0];
     if(e.kind==='b'){ const d=BUILDINGS[e.type]; inf.innerHTML=`<b>${d.name}</b>${e.owner?' (Feind)':''}<br>HP ${Math.ceil(e.hp)}/${e.max} · Energie ${d.power>0?'+'+Math.round(d.power*Math.max(0.3,e.hp/e.max)):d.power}${e.repairing?'<br><span style="color:#4cd37a">🔧 wird repariert</span>':''}${d.range&&!turretOnline(e)?'<br><span style="color:#ff5a5a">OFFLINE – Abwehr erhält zu wenig Strom</span>':''}<br>${e.owner===0&&e.hp<e.max?'R = reparieren · ':''}${e.owner===0&&e.type!=='hq'?'Entf = verkaufen':''}${['barracks','factory'].includes(e.type)&&e.owner===0?' · Rechtsklick = Sammelpunkt':''}`; }
-    else { const d=UNITS[e.type]; inf.innerHTML=`<b>${d.name}</b>${e.owner?' (Feind)':''}<br>HP ${Math.ceil(e.hp)}/${e.max}`+(e.type==='harvester'?`<br>Ladung ${e.cargo}/${d.cap} · ${stateName(e.state)}`:d.dmg?`<br>Schaden ${d.dmg} · Reichweite ${d.range}`:''); } }
-  else { const c={}; let hp=0,mx=0; for(const e of selected){ const n=(UNITS[e.type]||BUILDINGS[e.type]).name; c[n]=(c[n]||0)+1; hp+=e.hp; mx+=e.max; }
-    inf.innerHTML=`<b>${selected.length} ausgewählt</b> · Zustand ${Math.round(100*hp/mx)} %<br>`+Object.entries(c).map(([n,k])=>`${k}× ${n}`).join(' · '); }
+    else { const d=UNITS[e.type]; inf.innerHTML=`<b>${d.name}</b>${e.owner?' (Feind)':''}<br>HP ${Math.ceil(e.hp)}/${e.max}`+(e.type==='harvester'?`<br>Ladung ${e.cargo}/${d.cap} · ${stateName(e.state)}`:d.dmg?`<br>Schaden ${d.dmg} · Reichweite ${d.range}`:'')+(e.owner===0?'<br>'+orderText(e):''); } }
+  else {
+    // Typauswahl: Klick wählt nur diesen Typ, Umschalt+Klick entfernt ihn aus der Auswahl
+    const c={};
+    let hp=0,mx=0;
+    for(const e of selected){
+      const key=e.kind+':'+e.type;
+      c[key]=(c[key]||0)+1;
+      hp+=e.hp;
+      mx+=e.max;
+    }
+    const html=`<b>${selected.length} ausgewählt</b> · Zustand ${Math.round(100*hp/mx)} %<br>`+Object.entries(c).map(([key,k])=>{
+      const [kind,type]=key.split(':');
+      return `<span class="tsel" data-t="${key}" title="Klick: nur diesen Typ · Umschalt+Klick: Typ abwählen">${k}× ${(kind==='u'?UNITS:BUILDINGS)[type].name}</span>`;
+    }).join(' ');
+    if(inf.__html!==html){
+      inf.innerHTML=html;
+      inf.__html=html;
+    }
+    return;
+  }
+  inf.__html='';
 }
+function orderText(e){
+  const o=orderOf(e);
+  if(!o) return 'Auftrag: keiner';
+  const more=e.orders.length-1;
+  return 'Auftrag: '+ORDER[o.k].name+(more?` · ${more} weitere${more>1?'':'r'} in Warteschlange`:'');
+}
+document.getElementById('info').addEventListener('mousedown',ev=>{
+  const c=ev.target.closest('.tsel');
+  if(!c) return;
+  const [kind,type]=c.dataset.t.split(':');
+  const same=o=>o.kind===kind&&o.type===type;
+  selected=ev.shiftKey?selected.filter(o=>!same(o)):selected.filter(same);
+  sfx('click');
+  updateUI();
+});
 const stateName=s=>({idle:'bereit',seek:'sucht Erz',toOre:'fährt zum Erz',mining:'baut ab',return:'kehrt zurück',toRef:'fährt zur Raffinerie',unload:'entlädt',wait:'wartet',manual:'manuell'}[s]||s);
 document.getElementById('mus').onclick=()=>{ initAudio(); musicToggle(); document.getElementById('mus').textContent=Music.on?'🎵 Musik an':'🎵 Musik aus'; };
 let MUSVOL=0.85;
@@ -1657,7 +2159,9 @@ document.getElementById('snd').onclick=()=>{ initAudio(); soundOn=!soundOn; docu
 
 // ===================== Eingabe =====================
 function hoverEntity(){
-  const wx=mouse.x+cam.x, wy=mouse.y+cam.y;
+  return entityAt(mouse.x+cam.x,mouse.y+cam.y);
+}
+function entityAt(wx,wy){
   const u=entities.find(o=>o.kind==='u'&&Math.hypot(o.x-wx,o.y-wy)<UNITS[o.type].r+5&&(o.owner===0||vis[Math.floor(o.y/T)*MW+Math.floor(o.x/T)]));
   if(u) return u; const tx=Math.floor(wx/T),ty=Math.floor(wy/T); if(tx<0||ty<0||tx>=MW||ty>=MH) return null;
   const id=occ[ty*MW+tx]; const b=id>=0&&entities.find(o=>o.id===id); return b&&(b.owner===0||b.seen)?b:null;
@@ -1668,70 +2172,175 @@ addEventListener('keydown',e=>{ if(e.code==='KeyP'||e.code==='Pause'){ setPause(
   if(e.code==='KeyR'){ toggleRepair(); }
   if(e.code==='KeyF'){ startAttackMove(); }
   if(e.code==='KeyH'){ doStop(); }
-  if(e.code==='KeyG'){ doHold(); }
+  if(e.code==='KeyG'){ doHold(e.shiftKey); }
   if(e.code==='Escape') cmdMode=null;
   if(e.code==='Delete'){ for(const s of selected) if(s.kind==='b'&&s.owner===0&&s.type!=='hq') sellBuilding(s); }
   const m=e.code.match(/^Digit([1-9])$/);
   if(m){ if(e.ctrlKey){ groups[m[1]]=selected.filter(s=>s.kind==='u'); e.preventDefault(); } else if(groups[m[1]]) selected=groups[m[1]].filter(s=>!s.dead); }
 });
-addEventListener('keyup',e=>keys[e.code]=false);
+let amoveChain=false;
+addEventListener('keyup',e=>{
+  keys[e.code]=false;
+  if(e.key==='Shift'&&amoveChain){
+    amoveChain=false;
+    cmdMode=null;
+  }
+});
 cv.addEventListener('mouseenter',()=>mouse.inside=true);
 cv.addEventListener('mouseleave',()=>mouse.inside=false);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousemove',e=>{ mouse.x=e.offsetX; mouse.y=e.offsetY; });
+// Was ein Rechtsklick an dieser Stelle bewirkt – gemeinsame Grundlage für Befehl und Mauszeiger
+function contextAction(hov,tx,ty){
+  if(placing) return canPlace(placing,tx-Math.floor(BUILDINGS[placing].w/2),ty-Math.floor(BUILDINGS[placing].h/2),0)?'place':'deny';
+  const units=cmdSel();
+  if(cmdMode==='amove') return hov&&hov.owner===1?'attack':'amove';
+  if(!units.length){
+    if(hov&&hov.owner===0) return 'select';
+    return selected.some(b=>b.kind==='b'&&b.owner===0&&(b.type==='barracks'||b.type==='factory'))?'rally':null;
+  }
+  if(hov&&hov.kind==='u'&&hov.owner===0) return 'select';
+  if(hov&&hov.kind==='b'&&(hov.owner===1||hov.hp<hov.max)&&units.some(u=>u.type==='engineer')) return hov.owner===0?'repair':hov.type!=='hq'&&hov.hp<=hov.max*0.5?'capture':'sabotage';
+  if(hov&&hov.owner===1&&units.some(u=>UNITS[u.type].dmg)) return 'attack';
+  if(hov&&hov.owner===0&&(hov.type==='factory'||hov.type==='barracks')&&serviceUnits(units,hov).length) return 'service';
+  const harv=units.some(u=>u.type==='harvester');
+  if(harv&&(ore[ty*MW+tx]>0||hov&&hov.owner===0&&hov.type==='refinery')) return 'harvest';
+  return 'move';
+}
+// Rechtsklick (bzw. Linksklick im Angriffsmarsch-Modus); Umschalt hängt den Auftrag an die Warteschlange an
+function rightCommand(hov,tx,ty,wx,wy,queue){
+  const units=cmdSel();
+  const act=contextAction(hov,tx,ty);
+  if(!units.length){
+    const prodB=selected.filter(b=>b.kind==='b'&&b.owner===0&&['barracks','factory'].includes(b.type));
+    for(const b of prodB) b.rally=[tx,ty];
+    if(prodB.length){
+      flash('Sammelpunkt gesetzt');
+      sfx('click');
+    }
+    return;
+  }
+  if(act==='repair'||act==='capture'||act==='sabotage'){
+    issueCapture(units.filter(u=>u.type==='engineer'),hov,queue);
+    flash({repair:'Ingenieur: Reparatur',capture:'Ingenieur: Eroberung',sabotage:'Ingenieur: Sabotage (Gebäude über 50 % HP)'}[act],'info');
+    sfx('move');
+    return;
+  }
+  if(act==='attack'){
+    issueAttack(units,hov,queue);
+    sfx('attack');
+    effects.push({t:'flash',x:hov.x,y:hov.y,life:0.3,max:0.3});
+    return;
+  }
+  if(act==='amove'){
+    issueAttackMove(units,tx,ty,queue);
+    effects.push({t:'flash',x:wx,y:wy,life:0.4,max:0.4});
+    sfx('attack');
+    return;
+  }
+  if(act==='service'){
+    issueService(serviceUnits(units,hov),hov,queue);
+    flash('Einheiten fahren zur Wartung');
+    sfx('move');
+    return;
+  }
+  // Sammler: Erzfeld oder Raffinerie direkt anweisen. Eigener Ablauf außerhalb der Auftragsverwaltung:
+  // ersetzt auch mit Umschalt alle Aufträge (Abbau-/Rückkehraufträge in der Warteschlange folgen in Version 0.3.1)
+  const isOre=ore[ty*MW+tx]>0;
+  const ref=hov&&hov.owner===0&&hov.type==='refinery';
+  const harvs=units.filter(u=>u.type==='harvester'&&(isOre||ref));
+  for(const u of harvs){
+    clearOrders(u);
+    if(isOre){
+      u.target=[tx,ty];
+      u.manualOre=true;
+      u.state='seek';
+    }
+    else u.state='return';
+  }
+  issueMove(units.filter(u=>!harvs.includes(u)),tx,ty,queue);
+  if(queue) effects.push({t:'flash',x:wx,y:wy,life:0.25,max:0.25});
+  sfx('move');
+}
 cv.addEventListener('mousedown',e=>{
-  initAudio(); mouse.x=e.offsetX; mouse.y=e.offsetY;
+  initAudio();
+  mouse.x=e.offsetX;
+  mouse.y=e.offsetY;
   const wx=e.offsetX+cam.x, wy=e.offsetY+cam.y, tx=Math.floor(wx/T), ty=Math.floor(wy/T);
   if(gameOver||paused) return;
   if(cmdMode==='amove'){
-    if(e.button===2){ cmdMode=null; flash('Abgebrochen'); return; }
-    const us=cmdSel(), hov=hoverEntity(); cmdMode=null;
-    if(hov&&hov.owner===1){ for(const u of us) if(UNITS[u.type].dmg){ resetOrders(u); u.attack=hov; u.ordered=true; u.forced=false; } sfx('attack'); return; }
-    issueAttackMove(us,tx,ty); effects.push({t:'flash',x:wx,y:wy,life:0.4,max:0.4}); sfx('attack'); return;
+    if(e.button===2){
+      cmdMode=null;
+      flash('Abgebrochen');
+      return;
+    }
+    rightCommand(hoverEntity(),tx,ty,wx,wy,e.shiftKey);
+    // mit Umschalt weitere Wegpunkte setzen, Loslassen der Taste beendet den Modus
+    amoveChain=e.shiftKey;
+    if(!e.shiftKey) cmdMode=null;
+    return;
   }
   if(e.button===2){
-    if(placing){ placing=null; return; }
-    const units=selected.filter(s=>s.kind==='u'&&s.owner===0); const hov=hoverEntity();
-    if(units.length){
-      const engs=units.filter(u=>u.type==='engineer');
-      if(engs.length&&hov&&hov.kind==='b'&&(hov.owner===1||hov.hp<hov.max)){ for(const u of engs){ resetOrders(u); u.forced=true; u.capture=hov; u.repath=0; moveTo(u,hov.tx+Math.floor(hov.w/2),hov.ty+Math.floor(hov.h/2)); }
-        flash(hov.owner===1?(hov.type!=='hq'&&hov.hp<=hov.max*0.5?'Ingenieur: Eroberung':'Ingenieur: Sabotage (Gebäude über 50 % HP)'):'Ingenieur: Reparatur','info'); sfx('move'); return; }
-      if(hov&&hov.owner===1){ let any=false; for(const u of units) if(UNITS[u.type].dmg){ u.attack=hov; u.ordered=true; u.forced=false; u.raiding=false; u.amove=null; any=true; } if(any){ sfx('attack'); effects.push({t:'flash',x:hov.x,y:hov.y,life:0.3,max:0.3}); return; } }
-      if(hov&&hov.owner===0&&(hov.type==='factory'||hov.type==='barracks')){ const us=serviceUnits(units,hov); if(us.length){ issueService(us,hov); flash('Einheiten fahren zur Wartung'); sfx('move'); return; } }
-      const isOre=ore[ty*MW+tx]>0, ref=hov&&hov.owner===0&&hov.type==='refinery';
-      units.forEach((u,i)=>{
-        if(u.type==='harvester'&&isOre){ u.target=[tx,ty]; u.manualOre=true; u.state='seek'; return; }
-        if(u.type==='harvester'&&ref){ u.state='return'; return; }
-      });
-      issueMove(units.filter(u=>!(u.type==='harvester'&&(isOre||ref))),tx,ty);
-      sfx('move');
-    } else for(const b of selected) if(b.kind==='b'&&b.owner===0&&['barracks','factory'].includes(b.type)){ b.rally=[tx,ty]; flash('Sammelpunkt gesetzt'); sfx('click'); }
+    if(placing){
+      placing=null;
+      return;
+    }
+    rightCommand(hoverEntity(),tx,ty,wx,wy,e.shiftKey);
     return;
   }
   if(placing){
     const d=BUILDINGS[placing], px=tx-Math.floor(d.w/2), py=ty-Math.floor(d.h/2);
-    if(placeBuilding(placing,px,py,0)) placing=null; else { flash('Bau nicht möglich: '+(placeReason(placing,px,py,0)||'unbekannt'),'info'); sfx('deny'); }
+    if(placeBuilding(placing,px,py,0)) placing=null;
+    else {
+      flash('Bau nicht möglich: '+(placeReason(placing,px,py,0)||'unbekannt'),'info');
+      sfx('deny');
+    }
     return;
   }
-  mouse.down=true; mouse.sx=e.offsetX; mouse.sy=e.offsetY;
+  mouse.down=true;
+  mouse.sx=e.offsetX;
+  mouse.sy=e.offsetY;
 });
+// Alle eigenen Einheiten dieses Typs im sichtbaren Bildausschnitt (Doppelklick, Strg+Klick)
+function sameTypeOnScreen(h){
+  return entities.filter(o=>o.kind==='u'&&o.owner===0&&o.type===h.type&&onScreen(o));
+}
 addEventListener('mouseup',e=>{
-  if(!mouse.down||e.button!==0) return; mouse.down=false;
+  if(!mouse.down||e.button!==0) return;
+  mouse.down=false;
   const ax=Math.min(mouse.sx,mouse.x)+cam.x, ay=Math.min(mouse.sy,mouse.y)+cam.y, bx=Math.max(mouse.sx,mouse.x)+cam.x, by=Math.max(mouse.sy,mouse.y)+cam.y;
   const own=selected.filter(o=>o.kind==='u'&&o.owner===0);
-  if(bx-ax<5&&by-ay<5){ const h=hoverEntity();
-    if(e.shiftKey&&h&&h.kind==='u'&&h.owner===0) selected=own.includes(h)?own.filter(o=>o!==h):own.concat([h]);
-    else if(!e.shiftKey) selected=h?[h]:[]; }
-  else { const box=entities.filter(o=>o.kind==='u'&&o.owner===0&&o.x>=ax&&o.x<=bx&&o.y>=ay&&o.y<=by);
-    selected=e.shiftKey?own.concat(box.filter(o=>!own.includes(o))):box; }
+  if(bx-ax<5&&by-ay<5){
+    const h=hoverEntity();
+    const ownUnit=h&&h.kind==='u'&&h.owner===0;
+    if(ownUnit&&(e.ctrlKey||e.detail>=2)){
+      const same=sameTypeOnScreen(h);
+      selected=e.shiftKey?own.concat(same.filter(o=>!own.includes(o))):same;
+    }
+    else if(e.shiftKey&&ownUnit) selected=own.includes(h)?own.filter(o=>o!==h):own.concat([h]);
+    else if(!e.shiftKey) selected=h?[h]:[];
+  }
+  else {
+    const box=entities.filter(o=>o.kind==='u'&&o.owner===0&&o.x>=ax&&o.x<=bx&&o.y>=ay&&o.y<=by);
+    selected=e.shiftKey?own.concat(box.filter(o=>!own.includes(o))):box;
+  }
   if(selected.length&&selected[0].owner===0) sfx('click');
 });
 function miniJump(e){ const s=mini.width/MW; cam.x=e.offsetX/s*T-cv.width/2; cam.y=e.offsetY/s*T-cv.height/2; }
 mini.addEventListener('mousedown',e=>{ initAudio(); if(gameOver||paused) return;
   if(e.button===2&&cmdMode){ cmdMode=null; flash('Abgebrochen'); return; }
   if(e.button===2){ const s=mini.width/MW, tx=Math.floor(e.offsetX/s), ty=Math.floor(e.offsetY/s);
-    const us=selected.filter(u=>u.kind==='u'&&u.owner===0); issueMove(us,tx,ty); if(us.length) sfx('move'); return; }
-  if(cmdMode==='amove'){ const s2=mini.width/MW; issueAttackMove(cmdSel(),Math.floor(e.offsetX/s2),Math.floor(e.offsetY/s2)); cmdMode=null; sfx('attack'); return; }
+    const us=selected.filter(u=>u.kind==='u'&&u.owner===0);
+    issueMove(us,tx,ty,e.shiftKey);
+    if(us.length) sfx('move');
+    return; }
+  if(cmdMode==='amove'){
+    const s2=mini.width/MW;
+    issueAttackMove(cmdSel(),Math.floor(e.offsetX/s2),Math.floor(e.offsetY/s2),e.shiftKey);
+    amoveChain=e.shiftKey;
+    if(!e.shiftKey) cmdMode=null;
+    sfx('attack');
+    return; }
   miniJump(e); });
 mini.addEventListener('mousemove',e=>{ if(e.buttons&1) miniJump(e); });
 mini.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1740,9 +2349,40 @@ mini.addEventListener('contextmenu',e=>e.preventDefault());
 // ===================== Speichern & Laden =====================
 // Vollständiger Spielzustand als JSON. Verweise zwischen Objekten (Angriffsziel, Raffinerie, Späher, KI-Gedächtnis)
 // werden als {__id} gespeichert und beim Laden wieder aufgelöst.
-const SAVE_VER=1, SAVE_KEYS={quick:'ironfrontier.save.quick',auto:'ironfrontier.save.auto'};
+const SAVE_VER=2, SAVE_KEYS={quick:'ironfrontier.save.quick',auto:'ironfrontier.save.auto'};
 const isEnt0=0; const isEnt=v=>v&&typeof v==='object'&&typeof v.id==='number'&&(v.kind==='u'||v.kind==='b');
-function packObj(o){ const r={}; for(const k in o){ const v=o[k]; if(typeof v==='function') continue; r[k]=isEnt(v)?{__id:v.id}:v; } return r; }
+// Aufträge enthalten selbst Verweise (Ziel, Wartungsgebäude) und werden einzeln verpackt
+function packObj(o){
+  const r={};
+  for(const k in o){
+    const v=o[k];
+    if(typeof v==='function') continue;
+    r[k]=k==='orders'?v.map(packObj):isEnt(v)?{__id:v.id}:v;
+  }
+  return r;
+}
+// Spielstände der Version 1 kennen nur einzelne Zustandsfelder: in eine Auftragsliste umwandeln
+const LEGACY_KEYS=['ordered','forced','amove','hold','raiding','servicing','serviceAt','capture','defending'];
+function legacyOrders(e){
+  const end=e.path&&e.path.length?e.path[e.path.length-1]:null;
+  const o=[];
+  if(e.servicing){
+    const f=e.serviceAt&&!e.serviceAt.dead?e.serviceAt:null;
+    const [x,y]=f?dockTile(f):end||tileOf(e);
+    o.push({k:'service',t:f,x,y,until:0.95});
+  }
+  else if(e.capture) o.push({k:'capture',t:e.capture,x:e.capture.tx+Math.floor(e.capture.w/2),y:e.capture.ty+Math.floor(e.capture.h/2)});
+  else if(e.raiding){
+    const [x,y]=e.amove||end||tileOf(e);
+    o.push({k:'raid',x,y,arrived:!e.amove});
+  }
+  else if(e.amove) o.push({k:'amove',x:e.amove[0],y:e.amove[1]});
+  else if(e.hold) o.push({k:'hold'});
+  else if(e.attack&&e.ordered) o.push({k:'attack',t:e.attack});
+  else if(e.forced&&end) o.push({k:'move',x:end[0],y:end[1]});
+  for(const k of LEGACY_KEYS) delete e[k];
+  return o;
+}
 const bits=a=>Array.from(a).join(''), unbits=(str,a)=>{ for(let i=0;i<a.length;i++) a[i]=str.charCodeAt(i)-48; };
 const projRef=e=>({id:e.id,kind:e.kind,type:e.type,owner:e.owner,x:e.x,y:e.y});
 function serialize(){
@@ -1764,7 +2404,7 @@ function serialize(){
 function validateSave(st){
   const fail=m=>{ throw new Error(m); }, N=MW*MH;
   if(!st||typeof st!=='object') fail('keine Spielstanddaten');
-  if(st.ver!==SAVE_VER) fail('unbekannte Version');
+  if(st.ver!==SAVE_VER&&st.ver!==1) fail('unbekannte Version');
   if(!MAPS[st.mapId]) fail('unbekannte Karte'); if(st.faction&&(!FACTIONS[st.faction[0]]||!FACTIONS[st.faction[1]])) fail('unbekannte Fraktion'); if(!DIFFS[st.difficulty]) fail('unbekannte Schwierigkeit');
   for(const k of ['gameTime','tick','nextId']) if(typeof st[k]!=='number'||!isFinite(st[k])||st[k]<0) fail('ungültiger Wert: '+k);
   if(!Array.isArray(st.terrain)||st.terrain.length!==N||st.terrain.some(v=>v!==0&&v!==1&&v!==2&&v!==3)) fail('Gelände beschädigt');
@@ -1777,6 +2417,7 @@ function validateSave(st){
     if(e.kind==='b'){ if(!BUILDINGS[e.type]||!(e.tx>=0&&e.ty>=0&&e.tx+e.w<=MW&&e.ty+e.h<=MH)) fail('Gebäude ungültig'); }
     else if(e.kind==='u'){ if(!UNITS[e.type]||!(e.x>=0&&e.y>=0&&e.x<MW*T&&e.y<MH*T)) fail('Einheit ungültig'); }
     else fail('Objekttyp ungültig');
+    if(e.orders!==undefined&&(!Array.isArray(e.orders)||e.orders.some(o=>!o||!ORDER[o.k]||o.x!==undefined&&!(Number.isInteger(o.x)&&Number.isInteger(o.y))))) fail('Aufträge beschädigt');
     if(e.owner!==0&&e.owner!==1) fail('Besitzer ungültig'); if(!(e.hp>0&&e.max>0)) fail('Lebenspunkte ungültig'); }
   if(!Array.isArray(st.prod)||st.prod.length!==2||st.prod.some(P=>!P||['building','infantry','vehicle'].some(k=>!Array.isArray(P[k])||P[k].some(it=>!(BUILDINGS[it.type]||UNITS[it.type]))))) fail('Produktionsdaten beschädigt');
   if(!Array.isArray(st.ais)||st.ais.length!==2) fail('KI-Daten fehlen');
@@ -1800,7 +2441,16 @@ function applyState(st){
   // Einheiten/Gebäude neu aufbauen, dann Verweise auflösen
   entities=st.entities.map(o=>Object.assign({},o)); const byId=new Map(entities.map(e=>[e.id,e]));
   const res=v=>v&&typeof v==='object'&&'__id' in v?(byId.get(v.__id)||{id:v.__id,dead:true,kind:'b'}):v;
-  for(const e of entities) for(const k in e) e[k]=res(e[k]);
+  for(const e of entities){
+    for(const k in e) e[k]=res(e[k]);
+    if(e.kind!=='u') continue;
+    if(Array.isArray(e.orders)) e.orders=e.orders.map(o=>{
+      const c=Object.assign({},o);
+      for(const k in c) c[k]=res(c[k]);
+      return c;
+    });
+    else e.orders=legacyOrders(e);
+  }
   occ.fill(-1); for(const b of entities) if(b.kind==='b') for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++) occ[(b.ty+y)*MW+b.tx+x]=b.id;
   for(const k of ['building','infantry','vehicle']) st.prod.forEach((P,i)=>{ prod[i][k]=P[k]; });
   for(const k in groups) delete groups[k]; for(const k in st.groups) groups[k]=st.groups[k].map(id=>byId.get(id)).filter(Boolean);
@@ -1930,7 +2580,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt)=>{ if(kind==='attack'){ u.attack=tgt; u.ordered=true; u.forced=false; } },explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService:(us,b)=>typeof issueService==='function'?issueService(us,b):null,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
