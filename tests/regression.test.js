@@ -29,7 +29,7 @@ test('Eroberung während eines laufenden Angriffs: kein weiterer eigener Schaden
     G.order(rk,'attack',b); G.order(rf,'attack',b);
     for(let i=0;i<300&&!G.projCount();i++) G.step(1/G.SIM_HZ);
     const inFlight=G.projCount();
-    G.addUnit('engineer',tx*T-8,(ty+1)*T,0).capture=b; G.step(1/G.SIM_HZ);
+    G.order(G.addUnit('engineer',tx*T-8,(ty+1)*T,0),'capture',b); G.step(1/G.SIM_HZ);
     const owner=b.owner, hp=b.hp; G.step(5);
     return {inFlight,owner,hp,hpAfter:b.hp,dead:!!b.dead,targets:[rk.attack===b,rf.attack===b],captured:G.stats[0].captured,combat:G.lastCombat()};});
   assert.ok(r.inFlight>0,'kein Geschoss im Flug – Test prüft den Fall nicht');
@@ -163,7 +163,7 @@ test('Zielherkunft: nach verlorenem manuellem Ziel gilt ein automatisch gewählt
   const r=await run(p,F=>{const {G,T,tx,ty}=F;
     const u=G.addUnit('tank',tx*T,ty*T,0), far=G.addUnit('rifle',(tx+11)*T,ty*T,1), b=G.addBuilding('power',tx,ty+3,1);
     G.order(u,'attack',far); far.x=(tx+30)*T; G.step(0.2); // manuelles Ziel weit außer Sicht
-    return {target:u.attack===b?'gebaeude':u.attack===far?'altes Ziel':String(u.attack&&u.attack.type),ordered:u.ordered};});
+    return {target:u.attack===b?'gebaeude':u.attack===far?'altes Ziel':String(u.attack&&u.attack.type),ordered:(G.orderOf(u)||{}).k==='attack'};});
   assert.strictEqual(r.target,'gebaeude','Einheit hat kein neues Ziel gewählt');
   assert.strictEqual(r.ordered,false,'automatisch gewähltes Gebäude gilt als manueller Befehl');
   assert.deepStrictEqual(errs,[]); await p.close();
@@ -173,14 +173,14 @@ test('KI-Wartung ist exklusiv: Angriffsmarsch wird verworfen, nach Fabrikverlust
   const {p,errs}=await game('hard');
   const r=await p.evaluate(()=>{const G=__game,T=32,ai=G.AIS[1],hq=G.entities().find(e=>e.owner===1&&e.type==='hq');
     let fac=null; for(let rr=4;rr<14&&!fac;rr++)for(let dy=-rr;dy<=rr&&!fac;dy++)for(let dx=-rr;dx<=rr&&!fac;dx++) if(G.canPlace('factory',hq.tx-dx,hq.ty-dy,1)) fac=G.addBuilding('factory',hq.tx-dx,hq.ty-dy,1);
-    const u=G.addUnit(G.FACTIONS[G.FACTION[1]].tank,hq.x-12*T,hq.y-12*T,1); u.raiding=true; u.amove=[10,10]; G.moveTo(u,10,10); u.hp=u.max*0.3;
+    const u=G.addUnit(G.FACTIONS[G.FACTION[1]].tank,hq.x-12*T,hq.y-12*T,1); G.command(u,{k:'raid',x:10,y:10}); u.hp=u.max*0.3;
     ai.timer=0; G.step(1/G.SIM_HZ);
     const goal=u.path.length?u.path[u.path.length-1]:null, d0=Math.hypot(u.x-fac.x,u.y-fac.y);
-    const s1={servicing:!!u.servicing,amove:u.amove,raiding:!!u.raiding,goalNearFac:!!goal&&Math.hypot(goal[0]*T-fac.x,goal[1]*T-fac.y)<4*T};
-    G.step(4); const closer=Math.hypot(u.x-fac.x,u.y-fac.y)<d0, stillServ=!!u.servicing;
+    const kind=()=>(G.orderOf(u)||{}).k, s1={order:kind(),queue:u.orders.length,goalNearFac:!!goal&&Math.hypot(goal[0]*T-fac.x,goal[1]*T-fac.y)<4*T};
+    G.step(4); const closer=Math.hypot(u.x-fac.x,u.y-fac.y)<d0, stillServ=kind()==='service';
     fac.hp=0; G.killDead(); ai.timer=0; G.step(1/G.SIM_HZ);
-    return {s1,closer,stillServ,afterLoss:!!u.servicing,pathAfter:u.path.length};});
-  assert.deepStrictEqual(r.s1,{servicing:true,amove:null,raiding:false,goalNearFac:true},'Wartungsauftrag nicht exklusiv');
+    return {s1,closer,stillServ,afterLoss:kind()==='service',pathAfter:u.path.length};});
+  assert.deepStrictEqual(r.s1,{order:'service',queue:1,goalNearFac:true},'Wartungsauftrag nicht exklusiv');
   assert.ok(r.closer&&r.stillServ,'Fahrzeug fährt nicht zur Fabrik');
   assert.strictEqual(r.afterLoss,false,'Wartung läuft nach Verlust der Fabrik weiter');
   assert.strictEqual(r.pathAfter,0,'veralteter Weg zur verlorenen Fabrik bleibt bestehen');
@@ -196,9 +196,9 @@ const AI_TWO_FACS=()=>{const G=__game,T=32,ai=G.AIS[1],hq=G.entities().find(e=>e
 test('KI-Wartung: fällt die zugewiesene Fabrik weg, fährt das Fahrzeug zur anderen und wird dort repariert',async()=>{
   const {p,errs}=await game('hard');
   const r=await p.evaluate(f=>{const {G,T,ai,facs,u}=(new Function('return '+f))()();
-    const first=u.serviceAt, other=facs.find(x=>x!==first); G.step(2);
+    const first=G.orderOf(u).t, other=facs.find(x=>x!==first); G.step(2);
     first.hp=0; G.killDead(); ai.timer=0; G.step(1/G.SIM_HZ);
-    const goal=u.path[u.path.length-1], hp0=u.hp, sw=u.serviceAt===other; G.step(25);
+    const goal=u.path[u.path.length-1], hp0=u.hp, sw=(G.orderOf(u)||{}).t===other; G.step(25);
     return {two:facs.filter(Boolean).length,assigned:!!first,switched:sw,goalNear:!!goal&&Math.hypot(goal[0]*T-other.x,goal[1]*T-other.y)<4*T,hp0,hp:u.hp,max:u.max};},AI_TWO_FACS.toString());
   assert.strictEqual(r.two,2,'Testaufbau: zwei Fabriken'); assert.ok(r.assigned,'keine Fabrik zugewiesen');
   assert.ok(r.switched&&r.goalNear,'Wartungsziel nicht auf die zweite Fabrik umgestellt');
@@ -209,10 +209,10 @@ test('KI-Wartung: fällt die zugewiesene Fabrik weg, fährt das Fahrzeug zur and
 test('KI-Wartung: Fahrzeug in Reparatur nimmt keine automatischen Aufträge an und bleibt an der Fabrik',async()=>{
   const {p,errs}=await game('hard');
   const r=await p.evaluate(f=>{const {G,T,u}=(new Function('return '+f))()();
-    for(let i=0;i<40&&u.path.length;i++) G.step(1); const fac=u.serviceAt, arrived=!u.path.length, forced=u.forced;
+    for(let i=0;i<40&&u.path.length;i++) G.step(1); const fac=G.orderOf(u).t, arrived=!u.path.length, queue=u.orders.length;
     const foe=G.addUnit('rifle',u.x+3*T,u.y,0); G.step(4); // Gegner schießt auf das wartende Fahrzeug
-    return {arrived,forced,servicing:!!u.servicing,attack:!!u.attack,dist:G.UNITS&&(Math.max(0,Math.hypot(u.x-fac.x,u.y-fac.y)-fac.w*T/2)/T),foeHit:foe.hp<foe.max,hit:!!u.lastHit};},AI_TWO_FACS.toString());
-  assert.ok(r.arrived,'Fahrzeug nicht an der Fabrik angekommen'); assert.strictEqual(r.forced,false,'Testaufbau: forced sollte nach Ankunft false sein');
+    return {arrived,queue,servicing:(G.orderOf(u)||{}).k==='service',attack:!!u.attack,dist:G.UNITS&&(Math.max(0,Math.hypot(u.x-fac.x,u.y-fac.y)-fac.w*T/2)/T),foeHit:foe.hp<foe.max,hit:!!u.lastHit};},AI_TWO_FACS.toString());
+  assert.ok(r.arrived,'Fahrzeug nicht an der Fabrik angekommen'); assert.strictEqual(r.queue,1,'Testaufbau: genau ein Wartungsauftrag erwartet');
   assert.ok(r.hit,'Testaufbau: Fahrzeug wurde nicht beschossen');
   assert.strictEqual(r.servicing,true); assert.strictEqual(r.attack,false,'wartendes Fahrzeug hat einen Angriffsauftrag angenommen');
   assert.ok(r.dist<2.5,'Fahrzeug hat den Wartungsbereich verlassen ('+r.dist.toFixed(1)+' Felder)');
