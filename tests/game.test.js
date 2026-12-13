@@ -39,7 +39,7 @@ test('Bauen über die Warteschlange kostet Credits und platziert das Gebäude',a
 test('Raffinerie liefert Sammler, der Erz einbringt',async()=>{
   const {p,errs}=await game();
   const r=await p.evaluate(()=>{const G=__game,hq=G.entities().find(e=>e.owner===0&&e.type==='hq');
-    G.addBuilding('power',hq.tx-4,hq.ty,0); G.prod[0].building.push({type:'refinery',paid:1000,progress:1,ready:true});
+    G.addBuilding('power',hq.tx-4,hq.ty,0); G.prod[0].building.push({type:'refinery',paid:1300,progress:1,ready:true});
     let ok=false; for(let r=3;r<12&&!ok;r++)for(let dy=-r;dy<=r&&!ok;dy++)for(let dx=-r;dx<=r&&!ok;dx++) if(G.canPlace('refinery',hq.tx+dx,hq.ty+dy,0)){G.placeBuilding('refinery',hq.tx+dx,hq.ty+dy,0);ok=true;}
     const c0=G.credits[0]; G.step(60);
     return {harv:G.entities().some(e=>e.owner===0&&e.type==='harvester'),gain:G.credits[0]-c0};});
