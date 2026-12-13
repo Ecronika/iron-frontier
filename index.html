@@ -133,7 +133,7 @@
   </div>
   <input type="file" id="impfile" accept=".json,application/json" style="display:none">
   <div id="help"><b>Ziel:</b> Zerstöre alle feindlichen Gebäude. Verlierst du alle eigenen Gebäude, ist die Mission gescheitert.<br><br>
-    <b>Maus:</b> Linksklick/Ziehen auswählen · Umschalt+Klick ergänzen · Doppelklick oder Strg+Klick: alle dieses Typs im Bild · Rechtsklick bewegen / angreifen / abbauen / Fahrzeug→Waffenfabrik = Wartung · Umschalt+Rechtsklick: Wegpunkt bzw. Auftrag anhängen · Typ in der Auswahlliste anklicken: nur diesen Typ<br>
+    <b>Maus:</b> Linksklick/Ziehen auswählen · Umschalt+Klick ergänzen · Doppelklick oder Strg+Klick: alle dieses Typs im Bild · Rechtsklick bewegen / angreifen / abbauen / Fahrzeug→Waffenfabrik = Wartung · Umschalt+Rechtsklick: Wegpunkt bzw. Auftrag anhängen (ersetzt „Stellung halten“; Abbau- und Raffineriebefehle für Sammler ersetzen die Warteschlange) · Typ in der Auswahlliste anklicken: nur diesen Typ<br>
     <b>Bauen:</b> Bau-Button = Auftrag (max. 5 je Liste), Rechtsklick entfernt · fertiges Gebäude anklicken und platzieren (max. 5 Felder von eigenen Gebäuden)<br>
     <b>Tasten:</b> WASD/Pfeile Kamera · Leertaste: zum letzten Alarm · F Angriffsmarsch (Umschalt: mehrere Wegpunkte) · H Halt · G Stellung · R reparieren · Entf verkaufen · Strg+1–9 Gruppe · 1–9 abrufen · Esc abbrechen · P Pause<br>
     <b>Grafiken:</b> Kenney (kenney.nl), CC0 – „Top-down Tanks Redux“, „Topdown Shooter“, „Tower Defense (top-down)“, „Sci-Fi RTS“, „Smoke Particles“, „Particle Pack“.<br><b>Energie:</b> Strom fließt nach Priorität in Radar, Produktion und Abwehr (Leiste unter „Energie“, Klick = Vorrang). Unterversorgte Produktion wird langsamer, unterversorgte Türme fallen aus, das Radar braucht 10 Energie.</div>
@@ -405,9 +405,16 @@ function addUnit(type,x,y,owner){
   const u={id:nextId++,kind:'u',type,owner,x,y,hp:d.hp,max:d.hp,path:[],cargo:0,state:'idle',target:null,timer:0,ang:owner?Math.PI:0,cd:0,attack:null,orders:[],repath:0};
   entities.push(u); return u;
 }
+// Ein bereits entferntes Objekt ändert nichts mehr; Felder werden nur freigegeben, wenn sie noch diesem Gebäude gehören
 function removeEntity(e){
-  if(e.kind==='b') for(let y=0;y<e.h;y++)for(let x=0;x<e.w;x++) occ[(e.ty+y)*MW+e.tx+x]=-1;
-  e.dead=true; entities=entities.filter(o=>o!==e); selected=selected.filter(o=>o!==e);
+  if(e.dead) return;
+  if(e.kind==='b') for(let y=0;y<e.h;y++)for(let x=0;x<e.w;x++){
+    const i=(e.ty+y)*MW+e.tx+x;
+    if(occ[i]===e.id) occ[i]=-1;
+  }
+  e.dead=true;
+  entities=entities.filter(o=>o!==e);
+  selected=selected.filter(o=>o!==e);
 }
 const buildingsOf=(t,o)=>entities.filter(e=>e.kind==='b'&&e.type===t&&e.owner===o);
 const unitsOf=(t,o)=>entities.filter(e=>e.kind==='u'&&e.type===t&&e.owner===o);
@@ -515,6 +522,8 @@ function baseDefense(tgt,src){
   for(const u of entities) if(u.owner===0&&u.kind==='u'&&UNITS[u.type].dmg&&!u.attack&&!u.path.length&&Math.hypot(u.x-tgt.x,u.y-tgt.y)<12*T) react(u,src,'defend');
 }
 function damage(src,tgt,amount){
+  // zerstörte Ziele nehmen keinen Schaden mehr (keine doppelte Statistik)
+  if(tgt.dead) return;
   if(src.owner===tgt.owner) return; // Ziel inzwischen erobert (z. B. Geschoss noch im Flug): kein Eigenschaden
   tgt.lastHit=gameTime;
   tgt.hp-=amount*MOD[weaponOf(src).weapon][armorOf(tgt)];
@@ -586,11 +595,21 @@ function combat(e,dt){
   const t=e.attack;
   if(!t){
     // Angriffsmarsch fortsetzen bzw. am Ziel abschließen; KI-Wellen warten am Ziel auf ein neues
+    // Unerreichbares Zielfeld: die Wegfindung endet auf dem nächstgelegenen Ersatzfeld. Liefert sie von dort keinen Weg
+    // mehr oder steht die Einheit wieder auf dem Feld der letzten Planung, gilt das Ziel als erreicht (keine Endlosplanung).
     if((k==='amove'||k==='raid')&&!o.arrived&&!e.path.length){
       const [ux,uy]=tileOf(e);
-      if(Math.hypot(ux-o.x,uy-o.y)>1.5) moveTo(e,o.x,o.y);
-      else if(k==='amove') finishOrder(e);
-      else o.arrived=true;
+      const here=ux+','+uy;
+      let reached=Math.hypot(ux-o.x,uy-o.y)<=1.5;
+      if(!reached&&o.from!==here){
+        o.from=here;
+        moveTo(e,o.x,o.y);
+        reached=!e.path.length;
+      }
+      else reached=true;
+      if(reached&&e.owner===0&&!AIS[0]&&Math.hypot(ux-o.x,uy-o.y)>1.5) flash('Wegpunkt nicht erreichbar – nächstgelegene Position angefahren','info',e);
+      if(reached&&k==='amove') finishOrder(e);
+      else if(reached) o.arrived=true;
     }
     return;
   }
@@ -666,6 +685,8 @@ function nearestRefinery(u){ let best=null,bd=1e9; for(const r of buildingsOf('r
 function harvesterAI(u,dt){
   const cap=UNITS.harvester.cap;
   if(u.state==='stopped') return; // bleibt stehen bis zum nächsten Befehl
+  // Bewegung und Wartung gehen vor; danach übernimmt die eigene Sammellogik wieder
+  if(orderOf(u)) return;
   if(u.state==='manual'){ if(!u.path.length) u.state='idle'; return; }
   if(u.state==='idle') u.state=u.cargo>=cap?'return':'seek';
   if(u.state==='seek'){
@@ -793,9 +814,11 @@ function clearOrders(u){
   u.orders.length=0;
   u.attack=null;
 }
-// Neuer Auftrag: ersetzt alle bisherigen, mit queue=true kommt er ans Ende der Warteschlange
+// Neuer Auftrag: ersetzt alle bisherigen, mit queue=true kommt er ans Ende der Warteschlange.
+// „Stellung halten“ ist immer der letzte Auftrag: ein angehängter Auftrag ersetzt ihn (aktiv oder wartend).
 function command(u,o,queue){
   if(!queue||orderKind(u)==='hold') clearOrders(u);
+  else u.orders=u.orders.filter(w=>w.k!=='hold');
   u.orders.push(o);
   if(u.orders.length===1) startOrder(u,o);
 }
@@ -816,13 +839,30 @@ function startOrder(u,o){
   u.repath=0;
   moveTo(u,o.x,o.y);
 }
-// Auftrag abgeschlossen oder abgebrochen: nächster aus der Warteschlange, sonst keine Restzustände
+// Auftrag abgeschlossen oder abgebrochen: nächster gültiger aus der Warteschlange, sonst keine Restzustände
 function finishOrder(u){
   const o=u.orders.shift();
   if(o&&o.k==='attack'&&u.attack===o.t) u.attack=null;
-  const next=u.orders[0];
-  if(next) startOrder(u,next);
-  else u.path=[];
+  activateNext(u);
+}
+// Wartende Aufträge, deren Ziel inzwischen ungültig ist, werden übersprungen (Wartung sucht ein Ersatzgebäude)
+function activateNext(u){
+  while(u.orders.length){
+    const next=u.orders[0];
+    if(orderValid(u,next)||next.k==='service'&&retargetService(u,next)){
+      startOrder(u,next);
+      return;
+    }
+    u.orders.shift();
+  }
+  u.path=[];
+}
+function retargetService(u,o){
+  const alt=nearestOwn(u,svcType(u));
+  if(!alt) return false;
+  o.t=alt;
+  [o.x,o.y]=dockTile(alt);
+  return true;
 }
 const svcType=u=>isInf(u.type)?'barracks':'factory';
 function nearestOwn(u,type){
@@ -834,27 +874,37 @@ function nearestOwn(u,type){
 function orderValid(u,o){
   const t=o.t;
   if(o.k==='attack') return !!t&&!t.dead&&t.owner!==u.owner&&!(t.kind==='u'&&!canSee(u.owner,t)&&distTo(u,t)>UNITS[u.type].sight*T);
-  if(o.k==='capture') return !!t&&!t.dead;
+  if(o.k==='capture') return !!t&&!t.dead&&engineerActOk(u,t,o.act);
   if(o.k==='service') return !!t&&!t.dead&&t.owner===u.owner;
   return true;
+}
+// Ingenieur: die beim Befehl beabsichtigte Aktion muss noch möglich sein (kein Verbrauch für intakte eigene Gebäude)
+function engineerAct(u,b){
+  if(b.owner===u.owner) return 'repair';
+  return b.type!=='hq'&&b.hp<=b.max*0.5?'capture':'sabotage';
+}
+function engineerActOk(u,b,act){
+  if(act==='repair') return b.owner===u.owner&&b.hp<b.max;
+  if(act) return b.owner!==u.owner;
+  return b.owner!==u.owner||b.hp<b.max;
 }
 function orderTick(u){
   const o=orderOf(u);
   if(!o) return;
   if(!orderValid(u,o)){
     // Wartungsgebäude verloren: nächstes eigenes gleichen Typs, sonst endet die Wartung
-    const alt=o.k==='service'?nearestOwn(u,svcType(u)):null;
-    if(!alt){
-      finishOrder(u);
-      return;
-    }
-    o.t=alt;
-    [o.x,o.y]=dockTile(alt);
-    startOrder(u,o);
+    if(o.k==='service'&&retargetService(u,o)) startOrder(u,o);
+    else finishOrder(u);
     return;
   }
   if(o.k==='move'&&!u.path.length) finishOrder(u);
-  else if(o.k==='service'&&(o.until?u.hp>=u.max*o.until:!u.path.length)) finishOrder(u);
+  // Wartung endet erst an der Fabrik und bei erreichter Reparaturgrenze (until 0 = bei Ankunft)
+  else if(o.k==='service'&&!u.path.length&&u.hp>=u.max*(o.until||0)) finishOrder(u);
+  // angekommen, aber ohne Credits keine Reparatur: Spieler erfährt, warum die Einheit wartet
+  else if(o.k==='service'&&!u.path.length&&u.owner===0&&!AIS[0]&&credits[0]<1&&gameTime-(orderTick.noCash||-99)>20){
+    orderTick.noCash=gameTime;
+    flash('Wartung pausiert: keine Credits für die Reparatur','alert',u);
+  }
 }
 // Zielpunkt eines Auftrags in Weltkoordinaten (für Anzeige und Warteschlange), null bei „Stellung halten“
 function orderPoint(o){
@@ -884,7 +934,7 @@ function issueAttack(units,t,queue){
   return n;
 }
 function issueCapture(units,b,queue){
-  for(const u of units) command(u,{k:'capture',t:b,x:b.tx+Math.floor(b.w/2),y:b.ty+Math.floor(b.h/2)},queue);
+  for(const u of units) command(u,{k:'capture',t:b,act:engineerAct(u,b),x:b.tx+Math.floor(b.w/2),y:b.ty+Math.floor(b.h/2)},queue);
 }
 function issueStop(units){
   for(const u of units){
@@ -898,9 +948,9 @@ function issueStop(units){
 }
 // Wartungsfähig: alle Fahrzeuge an der Waffenfabrik, Infanterie an der Kaserne (gleiche Einteilung wie die Reparatur)
 const serviceUnits=(units,bld)=>units.filter(u=>bld.type==='factory'?!isInf(u.type):bld.type==='barracks'&&isInf(u.type));
-// Spieler: Wartung endet bei Ankunft (repariert wird im Umkreis des Gebäudes)
+// Spieler: Wartung dauert bis zur vollständigen Reparatur; ein neuer direkter Befehl bricht sie ab
 function issueService(units,bld,queue){
-  units.forEach((u,i)=>command(u,{k:'service',t:bld,x:bld.tx+(i%bld.w),y:bld.ty+bld.h,until:0},queue));
+  units.forEach((u,i)=>command(u,{k:'service',t:bld,x:bld.tx+(i%bld.w),y:bld.ty+bld.h,until:1},queue));
 }
 function issueHold(units,queue){
   for(const u of units) if(UNITS[u.type].dmg) command(u,{k:'hold'},queue);
@@ -2125,7 +2175,8 @@ function rightCommand(hov,tx,ty,wx,wy,queue){
     sfx('move');
     return;
   }
-  // Sammler: Erzfeld oder Raffinerie direkt anweisen (eigener Ablauf, keine Warteschlange)
+  // Sammler: Erzfeld oder Raffinerie direkt anweisen. Eigener Ablauf außerhalb der Auftragsverwaltung:
+  // ersetzt auch mit Umschalt alle Aufträge (Abbau-/Rückkehraufträge in der Warteschlange folgen in Version 0.3.1)
   const isOre=ore[ty*MW+tx]>0;
   const ref=hov&&hov.owner===0&&hov.type==='refinery';
   const harvs=units.filter(u=>u.type==='harvester'&&(isOre||ref));
@@ -2217,6 +2268,7 @@ mini.addEventListener('mousedown',e=>{ initAudio(); if(gameOver||paused) return;
   if(cmdMode==='amove'){
     const s2=mini.width/MW;
     issueAttackMove(cmdSel(),Math.floor(e.offsetX/s2),Math.floor(e.offsetY/s2),e.shiftKey);
+    amoveChain=e.shiftKey;
     if(!e.shiftKey) cmdMode=null;
     sfx('attack');
     return; }
@@ -2459,7 +2511,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>

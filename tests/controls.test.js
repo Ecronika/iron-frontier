@@ -158,3 +158,111 @@ test('Mauszeiger passen sich an: bewegen, angreifen, erobern, abbauen, Wartung',
   assert.strictEqual(cur.k,'attack'); assert.ok(cur.css.startsWith('url("data:image/svg+xml'),'kein eigener Mauszeiger: '+cur.css);
   assert.deepStrictEqual(errs,[]); await p.close();
 });
+
+// ===== Regressionstests zum Review von Version 0.3.0 =====
+
+test('Wartendes Angriffsziel wird vorher zerstört: Auftrag wird übersprungen, keine doppelte Statistik, Neubau bleibt belegt',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    const b=G.addBuilding('power',tx+6,ty+4,1); b.hp=1; b.seen=true;
+    const a=G.addUnit('rifle',tx*T+16,ty*T+16,0); // Sofortwaffe: Schaden ohne Geschoss
+    G.issueMove([a],tx+5,ty+7,false); G.order(a,'attack',b,true); G.issueMove([a],tx+2,ty+8,true);
+    const k=G.addUnit('tank',(tx+3)*T+16,(ty+4)*T+16,0); G.order(k,'attack',b);
+    for(let i=0;i<5*G.SIM_HZ&&!b.dead;i++) G.step(1/G.SIM_HZ);
+    const dead=!!b.dead, nb=G.addBuilding('power',tx+6,ty+4,0); // eigener Neubau, damit ihn niemand angreift
+    G.step(15);
+    return {dead,bKilled:G.stats[0].bKilled,bLost:G.stats[1].bLost,occ:G.occAt(tx+6,ty+4),nb:nb.id,nbAlive:G.entities().includes(nb),orders:a.orders.length,attack:a.attack===b,at:[Math.floor(a.x/T),Math.floor(a.y/T)],goal:[tx+2,ty+8]};});
+  assert.ok(r.dead,'Testaufbau: Gebäude nicht zerstört');
+  assert.strictEqual(r.bKilled,1); assert.strictEqual(r.bLost,1);
+  assert.strictEqual(r.occ,r.nb,'Kartenbelegung des Neubaus verloren'); assert.ok(r.nbAlive,'Neubau wurde beschädigt oder entfernt');
+  assert.strictEqual(r.attack,false); assert.strictEqual(r.orders,0); assert.deepStrictEqual(r.at,r.goal,'Folgeauftrag nach dem übersprungenen nicht ausgeführt');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Mehrere ungültige Folgeaufträge: der nächste gültige startet',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    const b1=G.addBuilding('power',tx+8,ty,1), b2=G.addBuilding('power',tx+8,ty+4,1), u=G.addUnit('tank',tx*T+16,ty*T+16,0);
+    G.issueMove([u],tx+2,ty,false); G.order(u,'attack',b1,true); G.order(u,'attack',b2,true); G.issueMove([u],tx,ty+6,true);
+    G.removeEntity(b1); G.removeEntity(b2);
+    for(let i=0;i<10*G.SIM_HZ&&(G.orderOf(u)||{}).k==='move'&&u.orders.length>1;i++) G.step(1/G.SIM_HZ);
+    G.step(1/G.SIM_HZ); const o=G.orderOf(u);
+    return {k:o&&o.k,x:o&&o.x,y:o&&o.y,n:u.orders.length,goal:[tx,ty+6]};});
+  assert.deepStrictEqual([r.k,r.x,r.y,r.n],['move',r.goal[0],r.goal[1],1]);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Erneutes Entfernen eines gelöschten Gebäudes ändert weder Statistik noch Kartenbelegung',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,tx,ty}=F;
+    const b=G.addBuilding('power',tx,ty,1); G.removeEntity(b); const nb=G.addBuilding('power',tx,ty,1); G.removeEntity(b);
+    return {occ:[G.occAt(tx,ty),G.occAt(tx+1,ty+1)],nb:nb.id,alive:G.entities().includes(nb),placeable:G.canPlace('power',tx,ty,1)};});
+  assert.deepStrictEqual(r.occ,[r.nb,r.nb]); assert.ok(r.alive); assert.strictEqual(r.placeable,false,'Fläche gilt trotz Gebäude als frei');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Ingenieur: verschwundenes oder inzwischen intaktes Ziel verbraucht ihn nicht',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    const foe=G.addBuilding('power',tx+3,ty,1); foe.hp=foe.max*0.4; foe.seen=true;
+    const own=G.addBuilding('power',tx+3,ty+4,0); own.hp=own.max*0.5;
+    const e1=G.addUnit('engineer',tx*T+16,ty*T+16,0), e2=G.addUnit('engineer',tx*T+16,(ty+4)*T+16,0);
+    G.issueMove([e1],tx+2,ty+1,false); G.order(e1,'capture',foe,true);
+    G.issueMove([e2],tx+2,(ty+5),false); G.order(e2,'capture',own,true);
+    const act=[e1.orders[1].act,e2.orders[1].act];
+    G.removeEntity(foe); own.hp=own.max; G.step(10);
+    return {act,alive:[G.entities().includes(e1),G.entities().includes(e2)],orders:[e1.orders.length,e2.orders.length]};});
+  assert.deepStrictEqual(r.act,['capture','repair']);
+  assert.deepStrictEqual(r.alive,[true,true],'Ingenieur verbraucht'); assert.deepStrictEqual(r.orders,[0,0]);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Blockierter Wegpunkt (Angriffsmarsch auf ein Gebäude): Route wird fortgesetzt statt endlos neu geplant',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    const fac=G.addBuilding('factory',tx+4,ty,0), u=G.addUnit('tank',tx*T+16,ty*T+16,0);
+    G.issueAttackMove([u],fac.tx+1,fac.ty+1,false); G.issueMove([u],tx,ty+7,true);
+    G.step(8); const o=G.orderOf(u);
+    G.step(10);
+    return {after8:o&&o.k,left:u.orders.length,at:[Math.floor(u.x/T),Math.floor(u.y/T)],goal:[tx,ty+7]};});
+  assert.notStrictEqual(r.after8,'amove','Angriffsmarsch hängt am blockierten Ziel');
+  assert.strictEqual(r.left,0); assert.deepStrictEqual(r.at,r.goal);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Wartung mit anschließender Weiterfahrt: erst vollständig repariert, dann weiter',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F; G.credits[0]=5000;
+    const fac=G.addBuilding('factory',tx,ty,0), u=G.addUnit('tank',(tx-6)*T,(ty+1)*T,0); u.hp=u.max*0.2;
+    G.issueService([u],fac,false); G.issueMove([u],tx-8,ty+6,true);
+    let hpAtMove=null; for(let i=0;i<90*G.SIM_HZ&&u.orders.length;i++){ G.step(1/G.SIM_HZ); if(hpAtMove===null&&(G.orderOf(u)||{}).k==='move') hpAtMove=u.hp/u.max; }
+    return {hpAtMove,left:u.orders.length};});
+  assert.ok(r.hpAtMove>=0.999,'Weiterfahrt vor vollständiger Reparatur: '+r.hpAtMove);
+  assert.strictEqual(r.left,0);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Wegpunkt hinter „Stellung halten“ ersetzt den Halteauftrag',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    const u=G.addUnit('tank',tx*T+16,ty*T+16,0);
+    G.issueMove([u],tx+3,ty,false); G.issueHold([u],true); G.issueMove([u],tx+3,ty+4,true); const a=u.orders.map(o=>o.k);
+    G.step(10);
+    return {a,left:u.orders.length,at:[Math.floor(u.x/T),Math.floor(u.y/T)],goal:[tx+3,ty+4]};});
+  assert.deepStrictEqual(r.a,['move','move']); assert.strictEqual(r.left,0); assert.deepStrictEqual(r.at,r.goal);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Angriffsmarsch-Wegpunkte nur über die Minimap: Loslassen von Umschalt beendet den Modus',async()=>{
+  const {p,errs}=await game();
+  await run(p,F=>{const {G,T,tx,ty}=F; const u=G.addUnit('tank',tx*T+16,ty*T+16,0); G.select([u]);});
+  await p.keyboard.press('KeyF');
+  const box=await p.locator('#mini').boundingBox();
+  await p.keyboard.down('Shift');
+  await p.mouse.click(box.x+box.width*0.3,box.y+box.height*0.3); await p.mouse.click(box.x+box.width*0.4,box.y+box.height*0.35);
+  const during=await p.evaluate(()=>__game.cmdMode());
+  await p.keyboard.up('Shift');
+  const after=await p.evaluate(()=>__game.cmdMode()), q=await p.evaluate(()=>__game.entities().filter(e=>e.owner===0&&e.type==='tank').map(e=>e.orders.length).reduce((a,b)=>Math.max(a,b),0));
+  assert.strictEqual(during,'amove'); assert.strictEqual(after,null); assert.strictEqual(q,2);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
