@@ -702,6 +702,8 @@ function issueAttackMove(units,tx,ty){ if(units.some(u=>u.owner===0)) TUT.amove=
 }
 function issueStop(units){ for(const u of units){ resetOrders(u); u.forced=false; u.path=[]; u.servicing=false; if(u.type==='harvester'){ u.state='stopped'; u.target=null; } } }
 // Wartung: Fahrzeuge zur Waffenfabrik, Infanterie zur Kaserne (löscht alle vorherigen Aufträge)
+// Wartungsfähig: alle Fahrzeuge an der Waffenfabrik, Infanterie an der Kaserne (gleiche Einteilung wie die Reparatur)
+const serviceUnits=(units,bld)=>units.filter(u=>bld.type==='factory'?!isInf(u.type):bld.type==='barracks'&&isInf(u.type));
 function issueService(units,bld){ units.forEach((u,i)=>{ resetOrders(u); u.forced=true; if(u.type==='harvester'){ u.state='manual'; u.target=null; } moveTo(u,bld.tx+(i%bld.w),bld.ty+bld.h); }); }
 function issueHold(units){ for(const u of units){ if(!UNITS[u.type].dmg) continue; resetOrders(u); u.forced=false; u.path=[]; u.hold=true; } }
 let cmdMode=null;
@@ -932,7 +934,7 @@ function aiUpdate(ai,dt){
   }
   const raiders=army.filter(e=>e.raiding);
   // schwere KI: stark beschädigte Fahrzeuge fahren zur Wartung an die Waffenfabrik
-  if(cfg.retreat){ const fac=buildingsOf('factory',o)[0]; if(fac) for(const u of army) if(u.type==='tank'&&u.hp<u.max*0.35&&!u.servicing){ u.servicing=true; u.raiding=false; u.attack=null; u.forced=true; moveTo(u,...dockTile(fac)); } }
+  if(cfg.retreat){ const fac=buildingsOf('factory',o)[0]; if(fac) for(const u of army) if(!isInf(u.type)&&u.hp<u.max*0.35&&!u.servicing){ u.servicing=true; u.raiding=false; u.attack=null; u.forced=true; moveTo(u,...dockTile(fac)); } }
   for(const u of army) if(u.servicing&&u.hp>=u.max*0.95) u.servicing=false;
   // schwere KI: angeschlagene Welle zieht sich zurück
   if(cfg.retreat&&raiders.length&&raiders.length<=Math.max(2,ai.wave*0.25)){ const hq=hqOf(o); if(hq) for(const u of raiders){ u.raiding=false; u.attack=null; u.forced=true; moveTo(u,o===1?hq.tx+hq.w-2:hq.tx+1,o===1?hq.ty-3:hq.ty+hq.h+2); } }
@@ -1678,7 +1680,7 @@ cv.addEventListener('mousedown',e=>{
       if(engs.length&&hov&&hov.kind==='b'&&(hov.owner===1||hov.hp<hov.max)){ for(const u of engs){ resetOrders(u); u.forced=true; u.capture=hov; u.repath=0; moveTo(u,hov.tx+Math.floor(hov.w/2),hov.ty+Math.floor(hov.h/2)); }
         flash(hov.owner===1?(hov.type!=='hq'&&hov.hp<=hov.max*0.5?'Ingenieur: Eroberung':'Ingenieur: Sabotage (Gebäude über 50 % HP)'):'Ingenieur: Reparatur','info'); sfx('move'); return; }
       if(hov&&hov.owner===1){ let any=false; for(const u of units) if(UNITS[u.type].dmg){ u.attack=hov; u.ordered=true; u.forced=false; u.raiding=false; u.amove=null; any=true; } if(any){ sfx('attack'); effects.push({t:'flash',x:hov.x,y:hov.y,life:0.3,max:0.3}); return; } }
-      if(hov&&hov.owner===0&&(hov.type==='factory'||hov.type==='barracks')){ const want=hov.type==='factory'?(u=>u.type==='tank'||u.type==='harvester'):(u=>isInf(u.type)); const us=units.filter(want); if(us.length){ issueService(us,hov); flash('Einheiten fahren zur Wartung'); sfx('move'); return; } }
+      if(hov&&hov.owner===0&&(hov.type==='factory'||hov.type==='barracks')){ const us=serviceUnits(units,hov); if(us.length){ issueService(us,hov); flash('Einheiten fahren zur Wartung'); sfx('move'); return; } }
       const isOre=ore[ty*MW+tx]>0, ref=hov&&hov.owner===0&&hov.type==='refinery';
       units.forEach((u,i)=>{
         if(u.type==='harvester'&&isOre){ u.target=[tx,ty]; u.manualOre=true; u.state='seek'; return; }
@@ -1901,7 +1903,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt)=>{ if(kind==='attack'){ u.attack=tgt; u.ordered=true; u.forced=false; } },explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService:(us,b)=>typeof issueService==='function'?issueService(us,b):null,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},ore,explored,vis,get time(){return gameTime;}};
+window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt)=>{ if(kind==='attack'){ u.attack=tgt; u.ordered=true; u.forced=false; } },explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService:(us,b)=>typeof issueService==='function'?issueService(us,b):null,serviceUnits,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
