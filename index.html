@@ -174,7 +174,7 @@ const FACTIONS={
     desc:'Schwere Panzer und Feuerkraft auf Distanz. Spezialeinheit: <b>Haubitze</b> (Artillerie, Reichweite 9, Flächenschaden, schießt über Fels). Bonus: Geschütztürme +25 % Lebenspunkte.',
     brief:'Kommandant, der Eisenpakt hält diese Front seit drei Wintern. Unsere Panzer sind langsam, aber sie weichen nicht. Errichten Sie die Basis, sichern Sie das Erz – und brechen Sie den Feind mit der Haubitze aus sicherer Entfernung.'},
   schwarm:{name:'Funkenschwarm',motto:'Schnell rein, schnell raus.',tank:'ltank',special:'raider',
-    desc:'Leichte, schnelle Verbände für Überfälle. Spezialeinheit: <b>Raider</b> (sehr schnell, stark gegen Infanterie und Sammler). Bonus: alle Fahrzeuge +20 % Tempo, Einheitenproduktion +20 % schneller.',
+    desc:'Leichte, schnelle Verbände für Überfälle. Spezialeinheit: <b>Raider</b> (sehr schnell, stark gegen Infanterie und Sammler). Bonus: Kampffahrzeuge +20 % Tempo (Sammler ausgenommen), Einheitenproduktion +10 % schneller.',
     brief:'Kommandant, der Funkenschwarm kämpft nicht fair – er kämpft schnell. Treffen Sie die Sammler des Feindes, bevor er Sie kommen sieht, und seien Sie verschwunden, ehe seine Panzer wenden.'},
 };
 const FACTION=['pakt','schwarm']; let NO_TB=false;
@@ -440,7 +440,7 @@ const radarOn=o=>buildingsOf('hq',o).length>0&&powerGrid(o).r.radar>=1;
 function setPriority(o,k){ const P=PRIO[o]; P.splice(P.indexOf(k),1); P.unshift(k); gridCache[o]={}; }
 // Jedes weitere Produktionsgebäude desselben Typs: +50 % Tempo, max. 4 zählen (=2,5x)
 const PRODSRC={infantry:'barracks',vehicle:'factory'};
-const prodFactor=(o,qn)=>{ if(!PRODSRC[qn]) return 1; const n=Math.min(4,buildingsOf(PRODSRC[qn],o).length); return (n?1+0.5*(n-1):1)*(FACTION[o]==='schwarm'?1.2:1); }; // Funkenschwarm: +20 % Einheitenproduktion
+const prodFactor=(o,qn)=>{ if(!PRODSRC[qn]) return 1; const n=Math.min(4,buildingsOf(PRODSRC[qn],o).length); return (n?1+0.5*(n-1):1)*(FACTION[o]==='schwarm'?1.1:1); }; // Funkenschwarm: +10 % Einheitenproduktion
 function storageCap(o){ return 6000+buildingsOf('silo',o).length*1500+buildingsOf('refinery',o).length*2000; }
 
 // ===================== Pfadfindung (A* mit Binär-Heap) =====================
@@ -1055,7 +1055,7 @@ var update=function(dt){
     if(e.path.length){
       const [px,py]=e.path[0];
       if(!passable(px,py)){ const g=e.path[e.path.length-1]; moveTo(e,g[0],g[1]); if(!e.path.length) continue; }
-      const [qx,qy]=e.path[0], tx=qx*T+T/2, ty=qy*T+T/2, dx=tx-e.x, dy=ty-e.y, d=Math.hypot(dx,dy), s=UNITS[e.type].speed*60*dt*(FACTION[e.owner]==='schwarm'&&!isInf(e.type)?1.2:1);
+      const [qx,qy]=e.path[0], tx=qx*T+T/2, ty=qy*T+T/2, dx=tx-e.x, dy=ty-e.y, d=Math.hypot(dx,dy), s=UNITS[e.type].speed*60*dt*(FACTION[e.owner]==='schwarm'&&!isInf(e.type)&&e.type!=='harvester'?1.2:1); // Schwarm-Tempo nur für Kampffahrzeuge
       if(d<=s){ e.x=tx; e.y=ty; e.path.shift(); if(!e.path.length) e.forced=false; }
       else { e.x+=dx/d*s; e.y+=dy/d*s; e.hang=Math.atan2(dy,dx); if(!e.attack||e.type!=='tank') e.ang=e.hang; e.wp=(e.wp||0)+s; if((e.type==='tank'||e.type==='harvester')&&(e.tr=(e.tr||0)+s)>5){ e.tr=0; addTread(e.x,e.y,e.hang,e.type==='tank'?9:9); } }
     } else e.forced=false;
