@@ -92,3 +92,78 @@ for(const [map,seed] of [['steppe',17],['steppe',19],['steppe',20],['steppe',24]
   assert.ok(r.res,'kein Ende nach '+r.t+' s');
   assert.deepStrictEqual(errs,[]); await p.close();
 });
+
+// ===== Review 0.4 Teil 1: Handlungsoptionen (T01–T07, T09, T10) =====
+// Steppe ohne Starteinheiten und ohne Erz; KI-Seite 1 bekommt die angegebenen Gebäude (Positionen nahe ihrer Basis)
+const BASE1=[['power',60,58],['power',63,58],['refinery',58,62],['factory',62,62],['barracks',66,62]];
+const setup=(G,{ai=false,bld1=[],cr=[0,0]}={})=>{ G.setSeed(7); G.startGame('normal',null,'steppe'); if(!ai) G.AIS[1]=null;
+  for(const e of G.entities().filter(e=>e.kind==='u')) G.removeEntity(e);
+  G.ore.fill(0); for(const [k,x,y] of bld1) G.addBuilding(k,x,y,1); G.credits[0]=cr[0]; G.credits[1]=cr[1];
+  return (o,k)=>G.entities().filter(e=>e.owner===o&&e.type===k&&!e.dead).length; }; // Zähler je Seite und Typ
+const evalSetup=(p,fn,arg)=>p.evaluate(([su,b1,fn,arg])=>{ const setup=(new Function('return '+su))(); return (new Function('G','setup','BASE1','arg','return ('+fn+')(G,setup,BASE1,arg)'))(__game,setup,b1,arg); },[setup.toString(),BASE1,fn.toString(),arg]);
+
+test('T01: nur Hauptquartier und 2000 Credits – Wiederaufbau möglich, kein Unentschieden',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[2000,0]}); const act=G.canStillAct(0); G.step(420);
+    return {act,res:G.endResult,draw:G.stallInfo().drawIn};});
+  assert.strictEqual(r.act,true); assert.strictEqual(r.res,null); assert.strictEqual(r.draw,null);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T02: laufende, voll bezahlte Produktion zählt – kein Countdown während der Ausbildung',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[100,0]}); G.addBuilding('barracks',14,9,0);
+    G.enqueue('rifle',0); G.step(2); const mid={cr:G.credits[0],act:G.canStillAct(0)};
+    return mid;});
+  assert.ok(r.cr<100,'Produktion hat nichts bezahlt'); assert.strictEqual(r.act,true);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T03: KI im Endspiel mit genau 100 Credits baut die günstigste Einheit',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B)=>{ const has=setup(G,{ai:true,bld1:B,cr:[0,100]}); G.step(60);
+    return {rifles:has(1,'rifle'),cr:G.credits[1],eco:G.AIS[1].eco,end:G.AIS[1].endgame};},null);
+  assert.strictEqual(r.end,true); assert.strictEqual(r.eco,'erschoepft');
+  assert.ok(r.rifles>=1,'keine Einheit gebaut'); assert.ok(r.cr<100);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+for(const [nr,extra,cr] of [['T04',[['turret',56,58]],75],['T05',[['silo',57,58],['turret',56,58]],0]]) test(nr+': KI mit '+cr+' Credits verkauft so viel, bis eine Einheit bezahlbar ist',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B,[extra,cr])=>{ const has=setup(G,{ai:true,bld1:B.concat(extra),cr:[0,cr]}); G.step(80);
+    return {rifles:has(1,'rifle')+has(1,'rocket'),left:has(1,'turret')+has(1,'silo')};},[extra,cr]);
+  assert.ok(r.rifles>=1,'keine Einheit gebaut, noch '+r.left+' entbehrliche Gebäude');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T06/T07: ohne Erz keine Sammler, das Restbudget wird zu fertigen Kampfeinheiten',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B)=>{ const has=setup(G,{ai:true,bld1:B,cr:[0,1000]}); const pw=has(1,'power');
+    let harvQ=0; for(let i=0;i<90;i++){ G.step(1); harvQ=Math.max(harvQ,G.prod[1].vehicle.filter(x=>x.type==='harvester').length); }
+    const combat=G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester').length;
+    return {harv:has(1,'harvester'),harvQ,combat,power:has(1,'power')-pw,bq:G.prod[1].building.length,cr:Math.round(G.credits[1])};},null);
+  assert.strictEqual(r.harv,0); assert.strictEqual(r.harvQ,0,'Sammler bestellt');
+  assert.strictEqual(r.power,0,'zusätzliches Kraftwerk gebaut'); assert.strictEqual(r.bq,0);
+  assert.ok(r.combat>=2,'nur '+r.combat+' Kampfeinheiten aus 1000 Credits');
+  assert.ok(r.cr<100,'Restbudget von '+r.cr+' Credits nicht genutzt'); // günstigste Einheit: 100
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T09: eingemauertes Hauptquartier – Erz zählt ab der arbeitenden Raffinerie',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[0,0]});
+    for(let y=7;y<=13;y++) for(let x=8;x<=14;x++) if(x<10||x>12||y<9||y>11) G.terrain[y*80+x]=1; // Fels um das Hauptquartier
+    G.addBuilding('power',22,20,0); G.addBuilding('refinery',24,22,0); for(let y=26;y<29;y++) for(let x=24;x<28;x++) G.ore[y*80+x]=500;
+    return {ore:G.reachableOre(0),eco:G.econState(0)};});
+  assert.strictEqual(r.ore,6000); assert.notStrictEqual(r.eco,'erschoepft');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T10: Unentschieden-Countdown läuft nach Speichern und Laden weiter',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[0,0]}); G.step(330); const before=G.stallInfo().drawIn;
+    G.importState(JSON.parse(JSON.stringify(G.serialize()))); const after=G.stallInfo().drawIn;
+    G.step(before+2); return {before,after,res:G.endResult};});
+  assert.ok(r.before>0); assert.strictEqual(r.after,r.before); assert.strictEqual(r.res,'draw');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
