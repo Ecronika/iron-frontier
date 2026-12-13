@@ -266,3 +266,54 @@ test('Angriffsmarsch-Wegpunkte nur über die Minimap: Loslassen von Umschalt bee
   assert.strictEqual(during,'amove'); assert.strictEqual(after,null); assert.strictEqual(q,2);
   assert.deepStrictEqual(errs,[]); await p.close();
 });
+
+// ===== Regressionstests zur zweiten Prüfung von Version 0.3.0 =====
+
+test('Ingenieur: geplante Eroberung wird durch Reparatur ungültig, geplante Sabotage durch Beschädigung – Ingenieur bleibt erhalten',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    const a=G.addBuilding('power',tx+4,ty,1), b=G.addBuilding('power',tx+4,ty+5,1); a.seen=b.seen=true;
+    a.hp=a.max*0.4; b.hp=b.max*0.8;
+    const e1=G.addUnit('engineer',tx*T+16,ty*T+16,0), e2=G.addUnit('engineer',tx*T+16,(ty+5)*T+16,0);
+    G.issueMove([e1],tx+2,ty,false); G.order(e1,'capture',a,true);
+    G.issueMove([e2],tx+2,ty+5,false); G.order(e2,'capture',b,true);
+    const act=[e1.orders[1].act,e2.orders[1].act];
+    a.hp=a.max*0.7; b.hp=b.max*0.4; G.step(10);
+    return {act,alive:[G.entities().includes(e1),G.entities().includes(e2)],owner:[a.owner,b.owner],orders:[e1.orders.length,e2.orders.length]};});
+  assert.deepStrictEqual(r.act,['capture','sabotage']);
+  assert.deepStrictEqual(r.alive,[true,true],'Ingenieur für eine andere Aktion verbraucht');
+  assert.deepStrictEqual(r.owner,[1,1],'Gebäude doch erobert'); assert.deepStrictEqual(r.orders,[0,0]);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Wartung: blockierter Platz unter der Fabrik, Fabrik von anderer Seite erreichbar – Reparatur und Weiterfahrt',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F; G.credits[0]=5000;
+    const fac=G.addBuilding('factory',tx,ty,0);
+    // Unterseite der Fabrik vollständig zubauen (Wartungsplätze dort unerreichbar)
+    // Fabrik 3×3; Kraftwerke unten, links und rechts: der Platz unter der Fabrik ist nur über ein Ersatzfeld außerhalb der Zone erreichbar
+    const blk=[[-2,3],[0,3],[2,3],[-2,1],[3,1]].filter(([dx,dy])=>G.canPlace('power',tx+dx,ty+dy,0)).map(([dx,dy])=>G.addBuilding('power',tx+dx,ty+dy,0));
+    const u=G.addUnit('tank',(tx-5)*T,(ty-3)*T,0); u.hp=u.max*0.2;
+    G.issueService([u],fac,false); G.issueMove([u],tx-6,ty-5,true);
+    let hpAtMove=null; for(let i=0;i<90*G.SIM_HZ&&u.orders.length;i++){ G.step(1/G.SIM_HZ); if(hpAtMove===null&&(G.orderOf(u)||{}).k==='move') hpAtMove=u.hp/u.max; }
+    return {blocked:blk.length,hpAtMove,left:u.orders.length,at:[Math.floor(u.x/T),Math.floor(u.y/T)],goal:[tx-6,ty-5]};});
+  assert.strictEqual(r.blocked,5,'Testaufbau: Kraftwerke nicht platziert');
+  assert.ok(r.hpAtMove>=0.999,'nicht vollständig repariert: '+r.hpAtMove);
+  assert.strictEqual(r.left,0); assert.deepStrictEqual(r.at,r.goal);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Wartung: vollständig unerreichbare Fabrik blockiert die Warteschlange nicht dauerhaft',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F; G.credits[0]=5000;
+    const fac=G.addBuilding('factory',tx,ty,0);
+    // Wassergraben von drei Feldern rund um die Fabrik: kein Feld der Reparaturzone (1,5 Felder) erreichbar
+    for(let y=fac.ty-3;y<=fac.ty+fac.h+2;y++) for(let x=fac.tx-3;x<=fac.tx+fac.w+2;x++) if(G.occAt(x,y)<0) G.terrain[y*80+x]=2;
+    const u=G.addUnit('tank',(tx-6)*T,(ty-4)*T,0); u.hp=u.max*0.3;
+    G.issueService([u],fac,false); G.issueMove([u],tx-7,ty-5,true);
+    G.step(15);
+    return {left:u.orders.length,at:[Math.floor(u.x/T),Math.floor(u.y/T)],goal:[tx-7,ty-5],rock:G.terrain[(fac.ty-1)*80+fac.tx],hp:u.hp/u.max};});
+  assert.ok(r.rock!==0,'Testaufbau: Umgebung nicht gesperrt');
+  assert.strictEqual(r.left,0,'Warteschlange hängt an der unerreichbaren Wartung'); assert.deepStrictEqual(r.at,r.goal);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});

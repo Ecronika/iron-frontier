@@ -837,7 +837,65 @@ function startOrder(u,o){
     u.target=null;
   }
   u.repath=0;
+  if(o.k==='service'){
+    // erreichbaren Platz in der Reparaturzone suchen; ohne Platz bleibt der Weg leer und orderTick sucht weiter
+    const spot=serviceSpot(u,o.t,o.x,o.y,o.bad||[]);
+    if(!spot){
+      u.path=[];
+      return;
+    }
+    [o.x,o.y]=spot;
+  }
   moveTo(u,o.x,o.y);
+}
+// Wartungsplatz: begehbares Feld direkt am Gebäude (innerhalb der Reparaturzone), das die Einheit tatsächlich erreicht.
+// Bevorzugt das Feld, das (px,py) am nächsten liegt; geprüft werden höchstens 8 Kandidaten.
+function serviceSpot(u,b,px,py,bad){
+  const cands=[];
+  for(let y=b.ty-1;y<=b.ty+b.h;y++) for(let x=b.tx-1;x<=b.tx+b.w;x++){
+    if(!passable(x,y)||bad.includes(x+','+y)) continue;
+    cands.push([x,y,Math.hypot(x-px,y-py)]);
+  }
+  cands.sort((a,c)=>a[2]-c[2]);
+  const [hx,hy]=tileOf(u);
+  for(const [x,y] of cands.slice(0,8)){
+    if(x===hx&&y===hy) return [x,y];
+    const p=pathFor(u,x,y);
+    const end=p[p.length-1];
+    if(end&&end[0]===x&&end[1]===y) return [x,y];
+  }
+  return null;
+}
+// Angekommen, aber außerhalb der Reparaturzone: anderen Platz, dann andere Einrichtung, sonst Abbruch mit Hinweis
+function serviceRetry(u,o){
+  // abgedrängt (z. B. von anderen Einheiten): zurück auf den Platz. Blockiert ist er erst, wenn kein Weg mehr hinführt
+  // oder die Einheit wieder auf dem Feld des letzten Versuchs steht (kein Fortschritt).
+  const [hx,hy]=tileOf(u);
+  const here=hx+','+hy;
+  if(o.x!==undefined&&o.from!==here){
+    o.from=here;
+    moveTo(u,o.x,o.y);
+    if(u.path.length) return;
+  }
+  o.bad=(o.bad||[]).concat(o.x+','+o.y);
+  const spot=o.bad.length<=3?serviceSpot(u,o.t,o.x,o.y,o.bad):null;
+  if(spot){
+    [o.x,o.y]=spot;
+    moveTo(u,o.x,o.y);
+    return;
+  }
+  o.tried=(o.tried||[]).concat(o.t.id);
+  let alt=null;
+  for(const b of buildingsOf(svcType(u),u.owner)) if(!o.tried.includes(b.id)&&(!alt||distTo(u,b)<distTo(u,alt))) alt=b;
+  if(alt){
+    o.t=alt;
+    o.bad=[];
+    [o.x,o.y]=dockTile(alt);
+    startOrder(u,o);
+    return;
+  }
+  if(u.owner===0&&!AIS[0]) flash('Wartung abgebrochen: kein erreichbarer Wartungsplatz','alert',u);
+  finishOrder(u);
 }
 // Auftrag abgeschlossen oder abgebrochen: nächster gültiger aus der Warteschlange, sonst keine Restzustände
 function finishOrder(u){
@@ -853,6 +911,7 @@ function activateNext(u){
       startOrder(u,next);
       return;
     }
+    engineerNote(u,next);
     u.orders.shift();
   }
   u.path=[];
@@ -861,6 +920,7 @@ function retargetService(u,o){
   const alt=nearestOwn(u,svcType(u));
   if(!alt) return false;
   o.t=alt;
+  o.bad=[];
   [o.x,o.y]=dockTile(alt);
   return true;
 }
@@ -883,10 +943,15 @@ function engineerAct(u,b){
   if(b.owner===u.owner) return 'repair';
   return b.type!=='hq'&&b.hp<=b.max*0.5?'capture':'sabotage';
 }
+// Die gespeicherte Aktion muss genau die sein, die bei Ankunft ausgeführt würde (gleiche Entscheidung wie beim Befehl)
 function engineerActOk(u,b,act){
   if(act==='repair') return b.owner===u.owner&&b.hp<b.max;
-  if(act) return b.owner!==u.owner;
+  if(act) return engineerAct(u,b)===act;
   return b.owner!==u.owner||b.hp<b.max;
+}
+// Spieler erfährt, warum ein Ingenieur stehen bleibt statt sich zu verbrauchen
+function engineerNote(u,o){
+  if(o.k==='capture'&&o.t&&!o.t.dead&&u.owner===0&&!AIS[0]) flash('Ingenieureinsatz abgebrochen – Gebäudezustand geändert','info',u);
 }
 function orderTick(u){
   const o=orderOf(u);
@@ -894,10 +959,14 @@ function orderTick(u){
   if(!orderValid(u,o)){
     // Wartungsgebäude verloren: nächstes eigenes gleichen Typs, sonst endet die Wartung
     if(o.k==='service'&&retargetService(u,o)) startOrder(u,o);
-    else finishOrder(u);
+    else {
+      engineerNote(u,o);
+      finishOrder(u);
+    }
     return;
   }
   if(o.k==='move'&&!u.path.length) finishOrder(u);
+  else if(o.k==='service'&&!u.path.length&&distTo(u,o.t)>REP.zone*T) serviceRetry(u,o);
   // Wartung endet erst an der Fabrik und bei erreichter Reparaturgrenze (until 0 = bei Ankunft)
   else if(o.k==='service'&&!u.path.length&&u.hp>=u.max*(o.until||0)) finishOrder(u);
   // angekommen, aber ohne Credits keine Reparatur: Spieler erfährt, warum die Einheit wartet
