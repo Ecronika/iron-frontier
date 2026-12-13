@@ -509,7 +509,7 @@ function acquire(e,radius){
 let lastAlarm=-99;
 // Selbstverteidigung: untätige eigene Kampfeinheiten im Umkreis von 12 Feldern greifen den Angreifer an
 function baseDefense(tgt,src){ if(src.dead||src.owner===0) return;
-  for(const u of entities) if(u.owner===0&&u.kind==='u'&&UNITS[u.type].dmg&&!u.attack&&!u.forced&&!u.hold&&!u.path.length&&Math.hypot(u.x-tgt.x,u.y-tgt.y)<12*T){ u.attack=src; u.defending=true; } }
+  for(const u of entities) if(u.owner===0&&u.kind==='u'&&UNITS[u.type].dmg&&!u.attack&&!u.forced&&!u.hold&&!u.path.length&&Math.hypot(u.x-tgt.x,u.y-tgt.y)<12*T){ u.attack=src; u.ordered=false; u.defending=true; } }
 function damage(src,tgt,amount){
   if(src.owner===tgt.owner) return; // Ziel inzwischen erobert (z. B. Geschoss noch im Flug): kein Eigenschaden
   tgt.lastHit=gameTime;
@@ -521,7 +521,7 @@ function damage(src,tgt,amount){
     else if(gameTime-(damage.lastUnitAlarm||-99)>15&&!onScreen(tgt)){ damage.lastUnitAlarm=gameTime; flash('Einheiten unter Beschuss: '+nm+' (Leertaste: hinspringen)','alert',tgt); }
   }
   // Verteidigungsreflex: angegriffene Einheiten schlagen zurück
-  if(tgt.kind==='u'&&!tgt.attack&&!tgt.forced&&weaponOf(tgt).dmg) tgt.attack=src;
+  if(tgt.kind==='u'&&!tgt.attack&&!tgt.forced&&weaponOf(tgt).dmg){ tgt.attack=src; tgt.ordered=false; }
   if(AIS[tgt.owner]){ intelNote(AIS[tgt.owner],src); aiAlert(AIS[tgt.owner],src); }
   if(tgt.hp<=0){
     const big=tgt.kind==='b'||tgt.type!=='rifle'&&tgt.type!=='rocket';
@@ -538,7 +538,8 @@ function damage(src,tgt,amount){
 }
 const onScreen=e=>e.x>cam.x&&e.x<cam.x+cv.width&&e.y>cam.y&&e.y<cam.y+cv.height;
 function fire(e,t){
-  const w=weaponOf(e); e.cd=w.rof+Math.max(e.cd,-SIM_DT); // Überhang des letzten Schritts anrechnen e.ang=Math.atan2(t.y-e.y,t.x-e.x); if(e.owner===0||t.owner===0) Music.lastCombat=gameTime;
+  // Feuerpause: Überhang des letzten Schritts anrechnen
+  const w=weaponOf(e); e.cd=w.rof+Math.max(e.cd,-SIM_DT); e.ang=Math.atan2(t.y-e.y,t.x-e.x); if(e.owner===0||t.owner===0) Music.lastCombat=gameTime;
   const mx=e.x+Math.cos(e.ang)*(e.kind==='b'?14:12), my=e.y+Math.sin(e.ang)*(e.kind==='b'?14:12);
   const tx=t.x+(srand()-.5)*(t.kind==='b'?t.w*T*0.6:8), ty=t.y+(srand()-.5)*(t.kind==='b'?t.h*T*0.6:8);
   if(w.weapon==='rifle'||w.weapon==='mg'){ effects.push({t:'tracer',x:mx,y:my,x2:tx,y2:ty,life:0.08,max:0.08}); damage(e,t,w.dmg); }
@@ -558,10 +559,11 @@ function combat(e,dt){
   if(e.attack&&(e.attack.dead||!canSee(e.owner,e.attack)&&e.attack.kind==='u'&&distTo(e,e.attack)>w.sight*T)) e.attack=null;
   const range=w.range*T;
   // automatisch Ziele suchen (nicht bei erzwungener Bewegung)
-  if(!e.forced){
+  if(!e.attack) e.ordered=false; // Auftragsherkunft gehört zum Ziel: ohne Ziel kein manueller Auftrag
+  if(!e.forced&&!e.servicing){
     if(!e.attack || (e.attack.kind==='b' && e.kind==='u' && !e.ordered)){
       const near=acquire(e, e.kind==='b'||e.hold?range:(e.attack?range:Math.max(w.sight,w.range)*T));
-      if(near&&(!e.attack||near.kind==='u')) e.attack=near;
+      if(near&&(!e.attack||near.kind==='u')){ e.attack=near; e.ordered=false; } // automatisch gewählt
     }
   }
   const t=e.attack;
@@ -587,7 +589,8 @@ function engineerAI(e){
   if(distTo(e,b)>T*0.9){ if(!e.path.length){ e.repath=(e.repath||0)+1; if(e.repath>4){ e.capture=null; e.repath=0; return; } moveTo(e,b.tx+Math.floor(b.w/2),b.ty+Math.floor(b.h/2)); } return; }
   const nm=BUILDINGS[b.type].name;
   if(b.owner===e.owner){ b.hp=b.max; if(e.owner===0) flash('Ingenieur hat '+nm+' instand gesetzt','good',b); }
-  else if(b.type!=='hq'&&b.hp<=b.max*0.5){ const old=b.owner; b.owner=e.owner; b.attack=null; b.repairing=false; b.rally=null; b.seen=true; b.pendingHarv=false; // bezahlter Sammler gehört dem alten Besitzer stats[e.owner].captured=(stats[e.owner].captured||0)+1;
+  // Eroberung; eine ausstehende Sammler-Lieferung verfällt (bezahlt hat der alte Besitzer)
+  else if(b.type!=='hq'&&b.hp<=b.max*0.5){ const old=b.owner; b.owner=e.owner; b.attack=null; b.repairing=false; b.rally=null; b.seen=true; b.pendingHarv=false; stats[e.owner].captured=(stats[e.owner].captured||0)+1;
     if(e.owner===0) flash(nm+' erobert!','good',b); else if(old===0) flash('Feind hat unser '+nm+' erobert!','alert',b);
     gridCache[0]={}; gridCache[1]={}; sfx('ready'); }
   else { b.hp-=b.max*0.4; b.lastHit=gameTime; if(e.owner===0) flash('Sabotage: '+nm+' schwer beschädigt','good',b); effects.push({t:'boom',x:b.x,y:b.y,life:0.5,max:0.5,r:20});
@@ -857,7 +860,7 @@ const hqOf=o=>buildingsOf('hq',o)[0]||entities.find(e=>e.owner===o&&e.kind==='b'
 function aiAlert(ai,src){ // Verteidigung: freie Einheiten in Basisnähe reagieren
   if(gameTime-ai.alertT<3) return; ai.alertT=gameTime;
   const hq=hqOf(ai.o); if(!hq||Math.hypot(src.x-hq.x,src.y-hq.y)>18*T) return;
-  for(const u of entities) if(u.owner===ai.o&&u.kind==='u'&&u.type!=='harvester'&&!u.raiding) u.attack=src;
+  for(const u of entities) if(u.owner===ai.o&&u.kind==='u'&&u.type!=='harvester'&&!u.raiding&&!u.servicing){ u.attack=src; u.ordered=false; }
 }
 function aiFindSpot(o,type){
   const d=BUILDINGS[type], c=hqOf(o); if(!c) return null; let cands=[];
@@ -938,10 +941,12 @@ function aiUpdate(ai,dt){
     ai.lastAttack=gameTime; ai.wave=Math.min(cfg.waveCap,ai.wave+cfg.waveGrow); ai.waves++; ai.lastWave=group.length;
     if(foe===0) flash('Feindliche Truppen im Anmarsch!');
   }
-  const raiders=army.filter(e=>e.raiding);
   // schwere KI: stark beschädigte Fahrzeuge fahren zur Wartung an die Waffenfabrik
-  if(cfg.retreat){ const fac=buildingsOf('factory',o)[0]; if(fac) for(const u of army) if(!isInf(u.type)&&u.hp<u.max*0.35&&!u.servicing){ u.servicing=true; u.raiding=false; u.attack=null; u.forced=true; moveTo(u,...dockTile(fac)); } }
-  for(const u of army) if(u.servicing&&u.hp>=u.max*0.95) u.servicing=false;
+  // Wartung ist exklusiv: alle früheren Aufträge (Welle, Angriffsmarsch, Ziel) werden gelöscht; danach entscheidet die KI neu
+  const fac=buildingsOf('factory',o)[0];
+  if(cfg.retreat&&fac) for(const u of army) if(!isInf(u.type)&&u.hp<u.max*0.35&&!u.servicing){ resetOrders(u); u.servicing=true; u.forced=true; moveTo(u,...dockTile(fac)); }
+  for(const u of army) if(u.servicing&&(u.hp>=u.max*0.95||!fac)){ u.servicing=false; u.forced=false; } // fertig oder Fabrik verloren
+  const raiders=army.filter(e=>e.raiding);
   // schwere KI: angeschlagene Welle zieht sich zurück
   if(cfg.retreat&&raiders.length&&raiders.length<=Math.max(2,ai.wave*0.25)){ const hq=hqOf(o); if(hq) for(const u of raiders){ u.raiding=false; u.attack=null; u.forced=true; moveTo(u,o===1?hq.tx+hq.w-2:hq.tx+1,o===1?hq.ty-3:hq.ty+hq.h+2); } }
   for(const u of raiders) if(!u.attack&&!u.path.length){
@@ -1807,7 +1812,7 @@ function applyState(st){
   // Geschoss-Verweise: lebende Objekte direkt, zerstörte als Kurzform (ältere Spielstände speichern nur die ID)
   const pref=v=>typeof v==='number'?byId.get(v):v&&(byId.get(v.id)||Object.assign({dead:true},v));
   effects=(st.proj||[]).map(f=>Object.assign({},f,{t:'proj',src:pref(f.src),tgt:pref(f.tgt)})).filter(f=>f.src&&f.tgt);
-  if(typeof st.simSeed==='number') simSeed=st.simSeed; if(typeof st.fogT==='number') fogT=st.fogT;
+  simSeed=typeof st.simSeed==='number'?st.simSeed:1; fogT=typeof st.fogT==='number'?st.fogT:0; // ältere Spielstände: feste Standardwerte
   damage.lastUnitAlarm=st.lastUnitAlarm??undefined; harvesterAI.noOre=st.noOre??undefined; gridCache[0]={}; gridCache[1]={};
   terrainC=null; cam.x=st.cam.x; cam.y=st.cam.y;
   started=true; document.getElementById('menu').style.display='none'; document.getElementById('end').style.display='none';
@@ -1919,7 +1924,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt)=>{ if(kind==='attack'){ u.attack=tgt; u.ordered=true; u.forced=false; } },explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService:(us,b)=>typeof issueService==='function'?issueService(us,b):null,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},ore,explored,vis,get time(){return gameTime;}};
+window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt)=>{ if(kind==='attack'){ u.attack=tgt; u.ordered=true; u.forced=false; } },explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService:(us,b)=>typeof issueService==='function'?issueService(us,b):null,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
