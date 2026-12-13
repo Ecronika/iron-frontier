@@ -263,15 +263,18 @@ test('M02.3: lang dauernder, regulär ausführbarer Angriff wird nicht abgebroch
   assert.deepStrictEqual(errs,[]); await p.close();
 });
 
-test('M03.1: gemischte Gruppe auf der Felsenschlucht – jede Einheit erreicht ihren eigenen Zielplatz',async()=>{
+test('M03.1/M05: gemischte Gruppe auf der Felsenschlucht – jede Einheit erreicht ihren Platz, alle auf der Seite des Gruppenziels',async()=>{
   const {p,errs}=await gameS();
   const r=await runS(p,S=>{const {G,T,drive}=S; const ty=['rifle','tank','raider','rocket'], us=[];
     for(let r=0;us.length<8&&r<6;r++) for(let y=47-r;y<=47+r&&us.length<8;y++) for(let x=29-r;x<=29+r&&us.length<8;x++) if(Math.max(Math.abs(x-29),Math.abs(y-47))===r&&G.passable(x,y)) us.push(G.addUnit(ty[us.length%4],x*T+16,y*T+16,0));
     G.issueMove(us,31,49,false); const slot=us.map(u=>[u.orders[0].x,u.orders[0].y]);
     drive(us,150);
     return {n:us.length,left:us.filter(u=>u.orders.length).length,aborted:us.filter(u=>u.pwAbort!==undefined).length,
-      off:us.map((u,i)=>Math.hypot(u.x/T-slot[i][0]-0.5,u.y/T-slot[i][1]-0.5)).filter(d=>d>1.5).length};});
+      off:us.map((u,i)=>Math.hypot(u.x/T-slot[i][0]-0.5,u.y/T-slot[i][1]-0.5)).filter(d=>d>2).length, // Einheiten schieben sich am Ziel gegenseitig bis zu einem Feld weg
+      // M05: Restweg zum angeklickten Gruppenziel, nicht nur Luftlinie zum eigenen Platz
+      rest:(d=>us.map(u=>d[Math.floor(u.y/T)*80+Math.floor(u.x/T)]))(G.distField([[31,49]]))};});
   assert.strictEqual(r.n,8); assert.strictEqual(r.left,0); assert.strictEqual(r.aborted,0);
   assert.strictEqual(r.off,0,r.off+' Einheiten nicht an ihrem Platz');
+  assert.ok(r.rest.every(v=>v<=5),'Einheiten auf der falschen Seite des Felsmassivs, Restweg: '+r.rest.map(v=>v.toFixed(1)).join(', '));
   assert.deepStrictEqual(errs,[]); await p.close();
 });
