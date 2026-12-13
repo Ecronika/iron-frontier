@@ -31,11 +31,13 @@ test('Eroberung während eines laufenden Angriffs: kein weiterer eigener Schaden
     const inFlight=G.projCount();
     G.addUnit('engineer',tx*T-8,(ty+1)*T,0).capture=b; G.step(1/G.SIM_HZ);
     const owner=b.owner, hp=b.hp; G.step(5);
-    return {inFlight,owner,hp,hpAfter:b.hp,dead:!!b.dead,targets:[rk.attack===b,rf.attack===b]};});
+    return {inFlight,owner,hp,hpAfter:b.hp,dead:!!b.dead,targets:[rk.attack===b,rf.attack===b],captured:G.stats[0].captured,combat:G.lastCombat()};});
   assert.ok(r.inFlight>0,'kein Geschoss im Flug – Test prüft den Fall nicht');
   assert.strictEqual(r.owner,0,'Eroberung hat nicht stattgefunden');
   assert.strictEqual(r.dead,false); assert.strictEqual(r.hpAfter,r.hp,'eigenes Gebäude nimmt Schaden: '+r.hp+' → '+r.hpAfter);
   assert.deepStrictEqual(r.targets,[false,false],'Einheiten zielen weiter auf das eigene Gebäude');
+  assert.strictEqual(r.captured,1,'Eroberungsstatistik nicht erhöht');
+  assert.ok(r.combat>0,'Schüsse aktualisieren die Kampfmusik nicht (lastCombat '+r.combat+')');
   assert.deepStrictEqual(errs,[]); await p.close();
 });
 
@@ -137,13 +139,59 @@ test('Raffinerie während der Rückfahrt verlieren: Sammler fährt zur anderen R
   assert.deepStrictEqual(errs,[]); await p.close();
 });
 
-test('KI: Sammlerbestand überschreitet nie das Ziel je Raffinerie (harvPerRef)',async()=>{
+test('KI: baut Sammler nur bis zum Ziel je Raffinerie nach; nach Raffinerieverlust bleibt der Bestand, aber ohne Nachbau',async()=>{
   const {p,errs}=await game('hard');
-  const r=await p.evaluate(()=>{const G=__game,cfg=G.AIS[1].cfg; let over=null, max=0;
-    for(let t=0;t<300;t+=5){ G.step(5); const refs=G.entities().filter(e=>e.owner===1&&e.type==='refinery').length, h=G.entities().filter(e=>e.owner===1&&e.type==='harvester').length;
-      max=Math.max(max,h); if(h>Math.ceil(refs*cfg.harvPerRef)&&!over) over={t,refs,h}; }
-    return {over,max,per:cfg.harvPerRef};});
-  assert.strictEqual(r.over,null,'zu viele Sammler: '+JSON.stringify(r.over));
+  const r=await p.evaluate(()=>{const G=__game,cfg=G.AIS[1].cfg,own=t=>G.entities().filter(e=>e.owner===1&&e.type===t);
+    const queued=()=>G.prod[1].vehicle.some(i=>i.type==='harvester'); let over=null, max=0;
+    for(let t=0;t<300;t+=5){ G.step(5); const goal=Math.ceil(own('refinery').length*cfg.harvPerRef), h=own('harvester').length+own('refinery').filter(x=>x.pendingHarv).length;
+      max=Math.max(max,h); if(h>=goal&&queued()&&!over) over={t,goal,h}; }
+    // eine Raffinerie verlieren, wenn das Ziel erreicht ist
+    const refs=own('refinery'); let after=null;
+    if(refs.length>=2){ refs[refs.length-1].hp=0; G.killDead(); G.AIS[1].timer=0; G.step(2);
+      after={h:own('harvester').length,goal:Math.ceil(own('refinery').length*cfg.harvPerRef),queued:queued()}; }
+    return {over,max,after};});
+  assert.strictEqual(r.over,null,'baut Sammler über das Ziel hinaus nach: '+JSON.stringify(r.over));
   assert.ok(r.max>=2,'KI baut kaum Sammler: '+r.max);
+  assert.ok(r.after,'KI hatte keine zwei Raffinerien');
+  assert.ok(r.after.h>r.after.goal,'Testaufbau: Bestand sollte nach dem Verlust über dem Ziel liegen');
+  assert.strictEqual(r.after.queued,false,'KI baut trotz überzähliger Sammler nach');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Zielherkunft: nach verlorenem manuellem Ziel gilt ein automatisch gewähltes Gebäude nicht als Befehl',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    const u=G.addUnit('tank',tx*T,ty*T,0), far=G.addUnit('rifle',(tx+11)*T,ty*T,1), b=G.addBuilding('power',tx,ty+3,1);
+    G.order(u,'attack',far); far.x=(tx+30)*T; G.step(0.2); // manuelles Ziel weit außer Sicht
+    return {target:u.attack===b?'gebaeude':u.attack===far?'altes Ziel':String(u.attack&&u.attack.type),ordered:u.ordered};});
+  assert.strictEqual(r.target,'gebaeude','Einheit hat kein neues Ziel gewählt');
+  assert.strictEqual(r.ordered,false,'automatisch gewähltes Gebäude gilt als manueller Befehl');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('KI-Wartung ist exklusiv: Angriffsmarsch wird verworfen, nach Fabrikverlust endet die Wartung',async()=>{
+  const {p,errs}=await game('hard');
+  const r=await p.evaluate(()=>{const G=__game,T=32,ai=G.AIS[1],hq=G.entities().find(e=>e.owner===1&&e.type==='hq');
+    let fac=null; for(let rr=4;rr<14&&!fac;rr++)for(let dy=-rr;dy<=rr&&!fac;dy++)for(let dx=-rr;dx<=rr&&!fac;dx++) if(G.canPlace('factory',hq.tx-dx,hq.ty-dy,1)) fac=G.addBuilding('factory',hq.tx-dx,hq.ty-dy,1);
+    const u=G.addUnit(G.FACTIONS[G.FACTION[1]].tank,hq.x-12*T,hq.y-12*T,1); u.raiding=true; u.amove=[10,10]; G.moveTo(u,10,10); u.hp=u.max*0.3;
+    ai.timer=0; G.step(1/G.SIM_HZ);
+    const goal=u.path.length?u.path[u.path.length-1]:null, d0=Math.hypot(u.x-fac.x,u.y-fac.y);
+    const s1={servicing:!!u.servicing,amove:u.amove,raiding:!!u.raiding,goalNearFac:!!goal&&Math.hypot(goal[0]*T-fac.x,goal[1]*T-fac.y)<4*T};
+    G.step(4); const closer=Math.hypot(u.x-fac.x,u.y-fac.y)<d0, stillServ=!!u.servicing;
+    fac.hp=0; G.killDead(); ai.timer=0; G.step(1/G.SIM_HZ);
+    return {s1,closer,stillServ,afterLoss:!!u.servicing};});
+  assert.deepStrictEqual(r.s1,{servicing:true,amove:null,raiding:false,goalNearFac:true},'Wartungsauftrag nicht exklusiv');
+  assert.ok(r.closer&&r.stillServ,'Fahrzeug fährt nicht zur Fabrik');
+  assert.strictEqual(r.afterLoss,false,'Wartung läuft nach Verlust der Fabrik weiter');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Ältere Spielstände ohne Zufallszustand laden reproduzierbar',async()=>{
+  const {p,errs}=await game();
+  const same=await p.evaluate(()=>{const G=__game; G.step(30); const st=G.serialize();
+    for(const k of ['simSeed','fogT','vis','visAI','lastUnitAlarm','noOre']) delete st[k];
+    st.ais.forEach(a=>a&&delete a.lastRaid); const old=JSON.stringify(st), run=()=>{ G.deserialize(JSON.parse(old)); G.step(30); const x=G.serialize(); delete x.saved; return JSON.stringify(x); };
+    return run()===run();});
+  assert.ok(same,'zweimaliges Laden desselben alten Spielstands verläuft unterschiedlich');
   assert.deepStrictEqual(errs,[]); await p.close();
 });
