@@ -493,12 +493,10 @@ function distTo(a,b){ // Abstand zur Kante bei Gebäuden
   return Math.hypot(a.x-b.x,a.y-b.y);
 }
 const weaponOf=e=>e.kind==='u'?UNITS[e.type]:BUILDINGS[e.type];
-// Sichtprüfung je Besitzer: Einheiten nur im eigenen Sichtbereich, Gebäude wenn entdeckt (Spieler) bzw. im KI-Gedächtnis
+// Sichtprüfung für automatische Zielerfassung – gleiche Regel für Spieler und KI: nur was aktuell sichtbar ist.
+// Erkundete, aber gerade nicht sichtbare Gebäude zeigen nur den letzten Stand; ein manueller Angriffsbefehl darauf bleibt möglich.
 const visTo=(o,e)=>!!VIS[o][Math.floor(e.y/T)*MW+Math.floor(e.x/T)];
-function canSee(owner,e){
-  if(e.kind==='b'){ if(AIS[owner]) return !e.dead&&bldVisTo(owner,e); return owner===0?e.seen:bldVisTo(owner,e); }
-  return visTo(owner,e);
-}
+function canSee(owner,e){ return e.kind==='b'?!e.dead&&bldVisTo(owner,e):visTo(owner,e); }
 function bldVisTo(o,b){ for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++) if(VIS[o][(b.ty+y)*MW+b.tx+x]) return true; return false; }
 function acquire(e,radius){
   let best=null,bd=1e9;
@@ -554,6 +552,7 @@ function combat(e,dt){
   e.cd-=dt;
   if(e.attack&&e.attack.owner===e.owner){ e.attack=null; e.ordered=false; } // Eigentümerwechsel: Ziel ist jetzt verbündet
   if(e.attack&&e.attack.dead) e.ordered=false;
+  if(e.attack&&e.attack.kind==='b'&&!e.ordered&&!canSee(e.owner,e.attack)) e.attack=null; // automatisches Gebäudeziel ohne Sicht aufgeben
   if(e.attack&&(e.attack.dead||!canSee(e.owner,e.attack)&&e.attack.kind==='u'&&distTo(e,e.attack)>w.sight*T)) e.attack=null;
   const range=w.range*T;
   // automatisch Ziele suchen (nicht bei erzwungener Bewegung)
