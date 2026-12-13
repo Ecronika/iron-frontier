@@ -179,10 +179,43 @@ test('KI-Wartung ist exklusiv: Angriffsmarsch wird verworfen, nach Fabrikverlust
     const s1={servicing:!!u.servicing,amove:u.amove,raiding:!!u.raiding,goalNearFac:!!goal&&Math.hypot(goal[0]*T-fac.x,goal[1]*T-fac.y)<4*T};
     G.step(4); const closer=Math.hypot(u.x-fac.x,u.y-fac.y)<d0, stillServ=!!u.servicing;
     fac.hp=0; G.killDead(); ai.timer=0; G.step(1/G.SIM_HZ);
-    return {s1,closer,stillServ,afterLoss:!!u.servicing};});
+    return {s1,closer,stillServ,afterLoss:!!u.servicing,pathAfter:u.path.length};});
   assert.deepStrictEqual(r.s1,{servicing:true,amove:null,raiding:false,goalNearFac:true},'Wartungsauftrag nicht exklusiv');
   assert.ok(r.closer&&r.stillServ,'Fahrzeug fährt nicht zur Fabrik');
   assert.strictEqual(r.afterLoss,false,'Wartung läuft nach Verlust der Fabrik weiter');
+  assert.strictEqual(r.pathAfter,0,'veralteter Weg zur verlorenen Fabrik bleibt bestehen');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+// Zwei KI-Fabriken an verschiedenen Stellen der KI-Basis, Fahrzeug weit davor
+const AI_TWO_FACS=()=>{const G=__game,T=32,ai=G.AIS[1],hq=G.entities().find(e=>e.owner===1&&e.type==='hq'),facs=[];
+  for(const sx of [1,-1]){ let f=null; for(let rr=4;rr<16&&!f;rr++)for(let dy=-rr;dy<=rr&&!f;dy++)for(let dx=-rr;dx<=rr&&!f;dx++){ const x=hq.tx-sx*dx-(sx<0?6:0), y=hq.ty-dy; if(G.canPlace('factory',x,y,1)&&!facs.some(o=>Math.abs(o.tx-x)<5&&Math.abs(o.ty-y)<5)) f=G.addBuilding('factory',x,y,1); } facs.push(f); }
+  const u=G.addUnit(G.FACTIONS[G.FACTION[1]].tank,hq.x-14*T,hq.y-14*T,1); u.hp=u.max*0.3; ai.timer=0; G.step(1/G.SIM_HZ);
+  return {G,T,ai,facs,u};};
+
+test('KI-Wartung: fällt die zugewiesene Fabrik weg, fährt das Fahrzeug zur anderen und wird dort repariert',async()=>{
+  const {p,errs}=await game('hard');
+  const r=await p.evaluate(f=>{const {G,T,ai,facs,u}=(new Function('return '+f))()();
+    const first=u.serviceAt, other=facs.find(x=>x!==first); G.step(2);
+    first.hp=0; G.killDead(); ai.timer=0; G.step(1/G.SIM_HZ);
+    const goal=u.path[u.path.length-1], hp0=u.hp, sw=u.serviceAt===other; G.step(25);
+    return {two:facs.filter(Boolean).length,assigned:!!first,switched:sw,goalNear:!!goal&&Math.hypot(goal[0]*T-other.x,goal[1]*T-other.y)<4*T,hp0,hp:u.hp,max:u.max};},AI_TWO_FACS.toString());
+  assert.strictEqual(r.two,2,'Testaufbau: zwei Fabriken'); assert.ok(r.assigned,'keine Fabrik zugewiesen');
+  assert.ok(r.switched&&r.goalNear,'Wartungsziel nicht auf die zweite Fabrik umgestellt');
+  assert.ok(r.hp>r.hp0,'Fahrzeug wird an der zweiten Fabrik nicht repariert ('+Math.round(r.hp)+'/'+r.max+')');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('KI-Wartung: Fahrzeug in Reparatur nimmt keine automatischen Aufträge an und bleibt an der Fabrik',async()=>{
+  const {p,errs}=await game('hard');
+  const r=await p.evaluate(f=>{const {G,T,u}=(new Function('return '+f))()();
+    for(let i=0;i<40&&u.path.length;i++) G.step(1); const fac=u.serviceAt, arrived=!u.path.length, forced=u.forced;
+    const foe=G.addUnit('rifle',u.x+3*T,u.y,0); G.step(4); // Gegner schießt auf das wartende Fahrzeug
+    return {arrived,forced,servicing:!!u.servicing,attack:!!u.attack,dist:G.UNITS&&(Math.max(0,Math.hypot(u.x-fac.x,u.y-fac.y)-fac.w*T/2)/T),foeHit:foe.hp<foe.max,hit:!!u.lastHit};},AI_TWO_FACS.toString());
+  assert.ok(r.arrived,'Fahrzeug nicht an der Fabrik angekommen'); assert.strictEqual(r.forced,false,'Testaufbau: forced sollte nach Ankunft false sein');
+  assert.ok(r.hit,'Testaufbau: Fahrzeug wurde nicht beschossen');
+  assert.strictEqual(r.servicing,true); assert.strictEqual(r.attack,false,'wartendes Fahrzeug hat einen Angriffsauftrag angenommen');
+  assert.ok(r.dist<2.5,'Fahrzeug hat den Wartungsbereich verlassen ('+r.dist.toFixed(1)+' Felder)');
   assert.deepStrictEqual(errs,[]); await p.close();
 });
 
