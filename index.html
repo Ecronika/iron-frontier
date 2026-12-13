@@ -559,6 +559,7 @@ function combat(e,dt){
   if(e.attack&&(e.attack.dead||!canSee(e.owner,e.attack)&&e.attack.kind==='u'&&distTo(e,e.attack)>w.sight*T)) e.attack=null;
   const range=w.range*T;
   // automatisch Ziele suchen (nicht bei erzwungener Bewegung)
+  if(e.servicing&&!e.ordered) e.attack=null; // Wartung ist exklusiv: keine automatischen Ziele (Gegenwehr, Alarm, Suche)
   if(!e.attack) e.ordered=false; // Auftragsherkunft gehört zum Ziel: ohne Ziel kein manueller Auftrag
   if(!e.forced&&!e.servicing){
     if(!e.attack || (e.attack.kind==='b' && e.kind==='u' && !e.ordered)){
@@ -695,7 +696,7 @@ function formation(units,tx,ty,fn){ // gemeinsame Ankunftsformation (Quadrat ums
   const n=Math.ceil(Math.sqrt(units.length));
   units.forEach((u,i)=>fn(u,tx+i%n-Math.floor(n/2),ty+Math.floor(i/n)-Math.floor(n/2)));
 }
-function resetOrders(u){ u.capture=null; u.attack=null; u.ordered=false; u.amove=null; u.hold=false; u.raiding=false; u.servicing=false; }
+function resetOrders(u){ u.capture=null; u.attack=null; u.ordered=false; u.amove=null; u.hold=false; u.raiding=false; u.servicing=false; u.serviceAt=null; }
 function issueMove(units,tx,ty){ if(units.some(u=>u.owner===0)) TUT.moved=true;
   formation(units,tx,ty,(u,x,y)=>{ resetOrders(u); u.forced=true; if(u.type==='harvester'){ u.state='manual'; u.target=null; } moveTo(u,x,y); });
 }
@@ -943,9 +944,14 @@ function aiUpdate(ai,dt){
   }
   // schwere KI: stark beschädigte Fahrzeuge fahren zur Wartung an die Waffenfabrik
   // Wartung ist exklusiv: alle früheren Aufträge (Welle, Angriffsmarsch, Ziel) werden gelöscht; danach entscheidet die KI neu
-  const fac=buildingsOf('factory',o)[0];
-  if(cfg.retreat&&fac) for(const u of army) if(!isInf(u.type)&&u.hp<u.max*0.35&&!u.servicing){ resetOrders(u); u.servicing=true; u.forced=true; moveTo(u,...dockTile(fac)); }
-  for(const u of army) if(u.servicing&&(u.hp>=u.max*0.95||!fac)){ u.servicing=false; u.forced=false; } // fertig oder Fabrik verloren
+  // Jedes wartende Fahrzeug kennt seine Fabrik; fällt sie weg oder wird erobert, geht es zur nächsten, ohne Fabrik endet die Wartung samt Weg.
+  const facs=buildingsOf('factory',o), nearFac=u=>facs.reduce((b,f)=>!b||distTo(u,f)<distTo(u,b)?f:b,null);
+  const sendService=(u,f)=>{ u.serviceAt=f; u.forced=true; moveTo(u,...dockTile(f)); };
+  if(cfg.retreat&&facs.length) for(const u of army) if(!isInf(u.type)&&u.hp<u.max*0.35&&!u.servicing){ resetOrders(u); u.servicing=true; sendService(u,nearFac(u)); }
+  for(const u of army) if(u.servicing){
+    if(u.hp>=u.max*0.95){ u.servicing=false; u.serviceAt=null; u.forced=false; continue; }
+    const at=u.serviceAt; if(at&&!at.dead&&at.owner===o) continue;
+    const f=nearFac(u); if(f) sendService(u,f); else { u.servicing=false; u.serviceAt=null; u.forced=false; u.path=[]; } }
   const raiders=army.filter(e=>e.raiding);
   // schwere KI: angeschlagene Welle zieht sich zurück
   if(cfg.retreat&&raiders.length&&raiders.length<=Math.max(2,ai.wave*0.25)){ const hq=hqOf(o); if(hq) for(const u of raiders){ u.raiding=false; u.attack=null; u.forced=true; moveTo(u,o===1?hq.tx+hq.w-2:hq.tx+1,o===1?hq.ty-3:hq.ty+hq.h+2); } }
