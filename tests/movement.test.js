@@ -22,7 +22,7 @@ async function game(){
 const FIELD=()=>{const G=__game,T=32;G.explore();G.AIS[1]=null;
   for(const e of G.entities().filter(e=>e.kind==='u')) G.removeEntity(e);
   for(let y=20;y<=60;y++) for(let x=20;x<=60;x++){ G.terrain[y*80+x]=0; G.ore[y*80+x]=0; }
-  return {G,T,W:(x,y)=>{G.terrain[y*80+x]=2;}};};
+  return {G,T,W:(x,y)=>{G.terrain[y*80+x]=2;},drive:(us,limit)=>{ for(let i=0;i<limit*G.SIM_HZ&&us.some(u=>u.orders.length);i++) G.step(1/G.SIM_HZ); return G.time; }};};
 const run=(p,fn,arg)=>p.evaluate(([f,fn,arg])=>(new Function('F','arg','return ('+fn+')(F,arg)'))((new Function('return '+f))()(),arg),[FIELD.toString(),fn.toString(),arg]);
 // Insel mit feindlichem Kraftwerk bei (50,40), Wasserring außerhalb der Gewehrreichweite
 const ISLAND=`(G,W)=>{ for(let y=35;y<=45;y++) for(let x=45;x<=55;x++) if(Math.max(Math.abs(x-50),Math.abs(y-40))>=4) W(x,y); return G.addBuilding('power',49,39,1); }`;
@@ -184,5 +184,94 @@ test('Lernmodus: neue Ziele für Wirtschaftsübersicht und Wegpunkte, alte Spiel
   await p.waitForTimeout(1300);
   const step=await p.evaluate(()=>__game.OBJ[__game.objStep].id);
   assert.strictEqual(step,'barracks');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+// ===== Review 0.3.2: Fortschritt entlang der Route (M01), blockierte Aktionen (M02), echte Ankunft (M03) =====
+// Felsenschlucht unverändert, ohne KI und ohne Starteinheiten (eigene Seite: startGame wirkt nur einmal)
+async function gameS(){
+  const p=await browser.newPage({viewport:{width:1400,height:850}}), errs=[];
+  p.on('pageerror',e=>errs.push(e.message));
+  await p.goto(URL); await p.waitForTimeout(200); await p.mouse.move(600,400);
+  return {p,errs};
+}
+const SCHLUCHT=()=>{const G=__game,T=32; G.setSeed(4242); G.startGame('normal',null,'schlucht'); G.AIS[1]=null;
+  for(const e of G.entities().filter(e=>e.kind==='u')) G.removeEntity(e);
+  return {G,T,drive:(us,limit)=>{ for(let i=0;i<limit*G.SIM_HZ&&us.some(u=>u.orders.length);i++) G.step(1/G.SIM_HZ); return G.time; }};};
+const runS=(p,fn,arg)=>p.evaluate(([f,fn,arg])=>(new Function('S','arg','return ('+fn+')(S,arg)'))((new Function('return '+f))()(),arg),[SCHLUCHT.toString(),fn.toString(),arg]);
+
+for(const [nr,c] of [['M01.1',[29,47,31,49]],['M01.2',[47,29,31,49]]]) test(nr+': langer Umweg auf der Felsenschlucht ('+c.slice(0,2).join('/')+' → '+c.slice(2).join('/')+') erreicht das Ziel',async()=>{
+  const {p,errs}=await gameS();
+  const r=await runS(p,(S,[sx,sy,tx,ty])=>{const {G,T,drive}=S;
+    const u=G.addUnit('rifle',sx*T+16,sy*T+16,0); G.issueMove([u],tx,ty,false); const wp=u.path.length;
+    const t=drive([u],150);
+    return {wp,t,at:[Math.floor(u.x/T),Math.floor(u.y/T)],left:u.orders.length,aborts:G.moveStats[0].abort};},c);
+  assert.ok(r.wp>60,'kein langer Umweg: '+r.wp+' Wegpunkte');
+  assert.strictEqual(r.left,0); assert.strictEqual(r.aborts,0,'Fortschrittswächter hat abgebrochen');
+  assert.deepStrictEqual(r.at,c.slice(2));
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('M01.3: langer Umweg mit angehängtem Wegpunkt – beide Aufträge werden abgeschlossen',async()=>{
+  const {p,errs}=await gameS();
+  const r=await runS(p,S=>{const {G,T,drive}=S;
+    const u=G.addUnit('rifle',29*T+16,47*T+16,0); G.issueMove([u],31,49,false); G.issueMove([u],33,51,true);
+    let first=null; for(let i=0;i<150*G.SIM_HZ&&u.orders.length;i++){ G.step(1/G.SIM_HZ); if(first===null&&u.orders.length===1) first=[Math.floor(u.x/T),Math.floor(u.y/T)]; }
+    return {first,at:[Math.floor(u.x/T),Math.floor(u.y/T)],left:u.orders.length,aborts:G.moveStats[0].abort};});
+  assert.strictEqual(r.left,0); assert.strictEqual(r.aborts,0);
+  assert.ok(Math.hypot(r.first[0]-31,r.first[1]-49)<=1.5,'erster Wegpunkt nicht erreicht: '+r.first);
+  assert.ok(Math.hypot(r.at[0]-33,r.at[1]-51)<=1.5,'zweiter Wegpunkt nicht erreicht: '+r.at);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('M01.4: tatsächlich eingeschlossene Einheit beendet den Auftrag kontrolliert',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,drive}=F;
+    for(let y=46;y<=54;y++) for(let x=26;x<=34;x++) if(Math.max(Math.abs(x-30),Math.abs(y-50))>=3) G.terrain[y*80+x]=1; // Felsring
+    const u=G.addUnit('rifle',30*T+16,50*T+16,0); G.issueMove([u],50,50,false);
+    const t=drive([u],60);
+    return {t,left:u.orders.length,aborts:G.moveStats[0].abort,inside:Math.max(Math.abs(Math.floor(u.x/T)-30),Math.abs(Math.floor(u.y/T)-50))<3,log:[...document.querySelectorAll('#log div')].map(d=>d.textContent).join('|')};});
+  assert.strictEqual(r.left,0,'Auftrag läuft nach 60 s noch');
+  assert.ok(r.t<30,'zu spät: '+r.t); assert.ok(r.inside);
+  // Bewegung endet am nächstgelegenen erreichbaren Feld (Ersatzfeld), ohne Endlosplanung
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+// Kraftwerk (40,30) in einem zwei Felder dicken Felsring: Infanterie bei (44,30) ist in Reichweite (2,5 Felder), hat aber keine Sichtlinie
+const WALLED=`(G)=>{ for(let y=28;y<=33;y++) for(let x=38;x<=43;x++) if(x<40||x>41||y<30||y>31) G.terrain[y*80+x]=1; return G.addBuilding('power',40,30,1); }`;
+test('M02.1/M02.2: blockierter Angriff trotz Reichweite endet, der Folgeauftrag wird ausgeführt',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,(F,WL)=>{const {G,T,drive}=F; const b=eval(WL)(G);
+    const u=G.addUnit('rifle',44*T+16,30*T+16,0); G.issueAttack([u],b,false); G.issueMove([u],50,40,true);
+    const t=drive([u],60);
+    return {t,left:u.orders.length,at:[Math.floor(u.x/T),Math.floor(u.y/T)],hp:b.hp===b.max,aborts:G.moveStats[0].abort};},WALLED);
+  assert.ok(r.hp,'Gebäude wurde trotz fehlender Sichtlinie beschossen');
+  assert.strictEqual(r.left,0,'Auftragsliste blockiert'); assert.ok(r.t<30,'zu spät: '+r.t);
+  assert.strictEqual(r.aborts,1); assert.deepStrictEqual(r.at,[50,40]);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('M02.3: lang dauernder, regulär ausführbarer Angriff wird nicht abgebrochen (auch Artillerie im Feuerzyklus)',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T}=F;
+    const b=G.addBuilding('factory',40,30,1); b.hp=b.max*80; b.max*=80;
+    const us=[G.addUnit('rifle',40*T+16,35*T+16,0),G.addUnit('artillery',40*T+16,38*T+16,0)]; G.issueAttack(us,b,false);
+    G.step(60);
+    return {k:us.map(u=>u.orders.length?u.orders[0].k:null),hit:b.hp<b.max,aborts:G.moveStats[0].abort,repaths:G.moveStats[0].repath};});
+  assert.deepStrictEqual(r.k,['attack','attack']); assert.ok(r.hit);
+  assert.strictEqual(r.aborts,0); assert.strictEqual(r.repaths,0);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('M03.1: gemischte Gruppe auf der Felsenschlucht – jede Einheit erreicht ihren eigenen Zielplatz',async()=>{
+  const {p,errs}=await gameS();
+  const r=await runS(p,S=>{const {G,T,drive}=S; const ty=['rifle','tank','raider','rocket'], us=[];
+    for(let r=0;us.length<8&&r<6;r++) for(let y=47-r;y<=47+r&&us.length<8;y++) for(let x=29-r;x<=29+r&&us.length<8;x++) if(Math.max(Math.abs(x-29),Math.abs(y-47))===r&&G.passable(x,y)) us.push(G.addUnit(ty[us.length%4],x*T+16,y*T+16,0));
+    G.issueMove(us,31,49,false); const slot=us.map(u=>[u.orders[0].x,u.orders[0].y]);
+    drive(us,150);
+    return {n:us.length,left:us.filter(u=>u.orders.length).length,aborted:us.filter(u=>u.pwAbort!==undefined).length,
+      off:us.map((u,i)=>Math.hypot(u.x/T-slot[i][0]-0.5,u.y/T-slot[i][1]-0.5)).filter(d=>d>1.5).length};});
+  assert.strictEqual(r.n,8); assert.strictEqual(r.left,0); assert.strictEqual(r.aborted,0);
+  assert.strictEqual(r.off,0,r.off+' Einheiten nicht an ihrem Platz');
   assert.deepStrictEqual(errs,[]); await p.close();
 });

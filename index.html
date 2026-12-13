@@ -554,6 +554,9 @@ function distTo(a,b){ // Abstand zur Kante bei Gebäuden
   return Math.hypot(a.x-b.x,a.y-b.y);
 }
 const weaponOf=e=>e.kind==='u'?UNITS[e.type]:BUILDINGS[e.type];
+// Kann e das Ziel t jetzt beschießen? Gleiche Prüfung für Kampf und Fortschrittswächter.
+function canFire(e,t){ const w=weaponOf(e), d=distTo(e,t);
+  return d<=w.range*T&&!(w.minRange&&d<w.minRange*T)&&(w.weapon==='shell'||hasLOS(e,t)); }
 // Sichtprüfung für automatische Zielerfassung – gleiche Regel für Spieler und KI: nur was aktuell sichtbar ist.
 // Erkundete, aber gerade nicht sichtbare Gebäude zeigen nur den letzten Stand; ein manueller Angriffsbefehl darauf bleibt möglich.
 const visTo=(o,e)=>!!VIS[o][Math.floor(e.y/T)*MW+Math.floor(e.x/T)];
@@ -672,14 +675,12 @@ function combat(e,dt){
     e.attack=null;
     return;
   }
-  const indirect=w.weapon==='shell';
   const tooClose=w.minRange&&d<w.minRange*T;
   if(tooClose&&!manual){
     e.attack=null;
     return;
   }
-  const clear=d<=range&&!tooClose&&(indirect||hasLOS(e,t));
-  if(clear){
+  if(canFire(e,t)){
     if(e.kind==='u') e.path=[];
     if(e.cd<=0) fire(e,t);
     else e.ang=Math.atan2(t.y-e.y,t.x-e.x);
@@ -1189,8 +1190,8 @@ function stallInfo(){
   return info;
 }
 // ===================== Fortschrittswächter =====================
-// Erkennung feststeckender Einheiten: Wer einen Weg oder ein Ziel hat, muss sich ihm innerhalb von 6 s um mindestens
-// ein halbes Feld nähern. Sonst wird neu geplant; nach drei erfolglosen Fenstern endet der Auftrag bzw. das
+// Erkennung feststeckender Einheiten: Wer einen Weg oder ein Ziel hat, muss innerhalb von 6 s mindestens ein halbes Feld
+// Fortschritt machen – gemessen an der Reststrecke des geplanten Wegs, ohne Weg an der Luftlinie zum Ziel. Sonst wird neu geplant; nach drei erfolglosen Fenstern endet der Auftrag bzw. das
 // automatisch gewählte Ziel wird 20 s lang ignoriert. Kämpfende, wartende und arbeitende Einheiten gelten nicht als festgefahren.
 const WATCH={win:6,tries:3,ignore:20};
 const moveStats=[{repath:0,abort:0},{repath:0,abort:0}];
@@ -1200,7 +1201,7 @@ function watchGoal(u){
   const t=u.attack;
   if(k==='hold') return null;
   if(t&&!t.dead){
-    if(distTo(u,t)<=weaponOf(u).range*T) return null;
+    if(canFire(u,t)) return null; // in Reichweite, aber ohne Sichtlinie bleibt der Wächter aktiv
     return {key:'a'+t.id,x:t.x,y:t.y,auto:k!=='attack'};
   }
   if(u.type==='harvester'&&(!k||k==='harvest'||k==='dock')) return null; // eigene Wiederholungslogik (Raffinerie meiden)
@@ -1218,17 +1219,34 @@ function watchGoal(u){
   }
   return null;
 }
+// Reststrecke: bis zum nächsten Wegpunkt plus Länge des restlichen Wegs (zwischengespeichert, solange sich der Weg nicht ändert)
+function pathLeft(u,g){
+  const p=u.path;
+  if(!p.length) return Math.hypot(g.x-u.x,g.y-u.y);
+  const c=u.pwTail;
+  if(!c||c.p!==p||c.n!==p.length){
+    let s=0;
+    for(let i=1;i<p.length;i++) s+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+    u.pwTail={p,n:p.length,s:s*T};
+  }
+  return Math.hypot(p[0][0]*T+T/2-u.x,p[0][1]*T+T/2-u.y)+u.pwTail.s;
+}
 function progressWatch(u){
   const g=watchGoal(u);
   if(!g){
     u.pw=null;
     return;
   }
-  const d=Math.hypot(g.x-u.x,g.y-u.y);
+  const d=pathLeft(u,g);
   const w=u.pw;
   if(!w||w.key!==g.key){
-    u.pw={key:g.key,best:d,t:gameTime,n:0};
+    u.pw={key:g.key,best:d,t:gameTime,n:0,p:u.path};
     return;
+  }
+  // neuer Weg = neue Messgrundlage; Fenster und Fehlversuche laufen weiter
+  if(w.p!==u.path){
+    w.p=u.path;
+    w.best=d;
   }
   if(d<w.best-T*0.5){
     w.best=d;
@@ -1246,6 +1264,7 @@ function progressWatch(u){
   }
   moveStats[u.owner].abort++;
   u.pw=null;
+  u.pwAbort=gameTime; // für Messungen: Abbruch statt Ankunft
   u.path=[];
   // automatisch gewähltes Ziel: eine Weile ignorieren und weitermachen
   if(g.auto){
@@ -3203,7 +3222,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt*simSpeed; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={passable,stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
