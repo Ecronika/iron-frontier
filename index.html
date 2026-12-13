@@ -81,6 +81,14 @@
   #help{font-size:11px;color:#6f8591;line-height:1.4;margin-top:auto}
   #snd{min-height:28px;padding:3px 6px}
   #side>*{flex-shrink:0}
+  #ecobar{cursor:pointer} #ecobar:hover{border-color:#8fb3c4} #ecobar i{font-style:normal;font-size:11px;color:#ff8a7a} #net.pos{color:#4cd37a} #net.neg{color:#ff8a7a}
+  #eco{position:absolute;top:10px;right:250px;width:290px;background:#0b1114ee;border:1px solid #2c3a42;border-left:3px solid #4cd37a;padding:8px 10px;font-size:12px;display:none;z-index:3}
+  #eco h4{margin:0 0 5px;font-size:11px;letter-spacing:1px;color:#4cd37a;text-transform:uppercase}
+  #eco .r{display:flex;justify-content:space-between;padding:1px 0} #eco .r b{color:#fff;font-weight:normal} #eco .r.sum{border-top:1px solid #2c3a42;margin-top:2px;padding-top:3px} #eco .r.sum b{font-weight:bold}
+  #eco .pos{color:#4cd37a!important} #eco .neg{color:#ff8a7a!important} #eco .idle{color:#ff8a7a;cursor:pointer;text-decoration:underline}
+  #eco .mix{display:flex;height:8px;margin:4px 0 2px;background:#1c2930} #eco .mix i{display:block;height:100%}
+  #eco .leg{font-size:10px;color:#8fa3ad} #eco .leg span{margin-right:5px;white-space:nowrap} #eco .leg em{display:inline-block;width:7px;height:7px;margin-right:2px;font-style:normal}
+  #eco .hint{font-size:10px;color:#6f8591;margin-top:5px}
 </style>
 </head>
 <body>
@@ -89,6 +97,7 @@
   <div id="side">
     <canvas id="mini" width="224" height="224"></canvas>
     <div class="bar"><span>Credits</span><b id="cred">0</b></div>
+    <div class="bar" id="ecobar" title="Wirtschaftsübersicht (E)"><span>Bilanz <i id="idleh"></i></span><b id="net">±0/min</b></div>
     <div class="bar" id="pwr"><span>Energie</span><b id="power">0/0</b></div>
     <div id="grid" title="Klicken: System bekommt Strom zuerst"></div>
     <div id="sidemid">
@@ -109,6 +118,7 @@
 <div id="msg"></div>
 <div id="brief"><div class="bt"></div><div class="bm"></div><div class="bx"></div><button id="bgo">▶ Einsatz beginnen</button></div>
 <div id="obj"></div>
+<div id="eco"></div>
 <div id="log"></div>
 <div id="tip"></div>
 <div id="menu"><h1>IRON FRONTIER</h1><button id="cont" class="cont" style="display:none"></button><button id="mimp" class="mimp">⬆ Spielstand aus Datei laden</button><div id="maps"></div><p id="mapdesc"></p><div id="facs"></div><p>Schwierigkeitsgrad wählen</p>
@@ -133,9 +143,9 @@
   </div>
   <input type="file" id="impfile" accept=".json,application/json" style="display:none">
   <div id="help"><b>Ziel:</b> Zerstöre alle feindlichen Gebäude. Verlierst du alle eigenen Gebäude, ist die Mission gescheitert.<br><br>
-    <b>Maus:</b> Linksklick/Ziehen auswählen · Umschalt+Klick ergänzen · Doppelklick oder Strg+Klick: alle dieses Typs im Bild · Rechtsklick bewegen / angreifen / abbauen / Fahrzeug→Waffenfabrik = Wartung · Umschalt+Rechtsklick: Wegpunkt bzw. Auftrag anhängen (ersetzt „Stellung halten“; Abbau- und Raffineriebefehle für Sammler ersetzen die Warteschlange) · Typ in der Auswahlliste anklicken: nur diesen Typ<br>
+    <b>Maus:</b> Linksklick/Ziehen auswählen · Umschalt+Klick ergänzen · Doppelklick oder Strg+Klick: alle dieses Typs im Bild · Rechtsklick bewegen / angreifen / abbauen / Fahrzeug→Waffenfabrik = Wartung · Umschalt+Rechtsklick: Wegpunkt bzw. Auftrag anhängen (ersetzt „Stellung halten“; auch Abbau- und Raffineriebefehle für Sammler) · Typ in der Auswahlliste anklicken: nur diesen Typ<br>
     <b>Bauen:</b> Bau-Button = Auftrag (max. 5 je Liste), Rechtsklick entfernt · fertiges Gebäude anklicken und platzieren (max. 5 Felder von eigenen Gebäuden)<br>
-    <b>Tasten:</b> WASD/Pfeile Kamera · Leertaste: zum letzten Alarm · F Angriffsmarsch (Umschalt: mehrere Wegpunkte) · H Halt · G Stellung · R reparieren · Entf verkaufen · Strg+1–9 Gruppe · 1–9 abrufen · Esc abbrechen · P Pause<br>
+    <b>Tasten:</b> WASD/Pfeile Kamera · Leertaste: zum letzten Alarm · F Angriffsmarsch (Umschalt: mehrere Wegpunkte) · H Halt · G Stellung · R reparieren · Entf verkaufen · Strg+1–9 Gruppe · 1–9 abrufen · Esc abbrechen · P Pause · E Wirtschaftsübersicht · „.“ nächster untätiger Sammler<br>
     <b>Grafiken:</b> Kenney (kenney.nl), CC0 – „Top-down Tanks Redux“, „Topdown Shooter“, „Tower Defense (top-down)“, „Sci-Fi RTS“, „Smoke Particles“, „Particle Pack“.<br><b>Energie:</b> Strom fließt nach Priorität in Radar, Produktion und Abwehr (Leiste unter „Energie“, Klick = Vorrang). Unterversorgte Produktion wird langsamer, unterversorgte Türme fallen aus, das Radar braucht 10 Energie.</div>
   <button id="presume">▶ Weiter</button></div>
 <div id="end"><div id="endtxt"></div><button onclick="location.reload()">Neues Spiel</button></div>
@@ -388,6 +398,37 @@ const credits=[5000,5000];
 const stats=[0,1].map(()=>({built:0,lost:0,kills:0,harvested:0,bKilled:0,bLost:0,infBuilt:0}));
 const TUT={}; // Praxis-Fortschritt im Lernmodus (bewegt, Vorrang gesetzt, Angriffsmarsch)
 let tick=0, entities=[], nextId=1, selected=[], placing=null, cam={x:0,y:0}, effects=[], gameOver=false, gameTime=0;
+// ===================== Wirtschaftsübersicht =====================
+// Gleitendes Fenster über die letzten 60 Spielsekunden, ein Eimer je Sekunde: Sammler entladen schubweise,
+// ein Momentanwert würde stark schwanken. Einnahmen: Erz, Verkäufe, Erstattungen · Ausgaben: Produktion, Reparaturen.
+const ECON_WIN=60;
+const newEcon=()=>({sec:-1,start:0,inc:Array(ECON_WIN).fill(0),out:Array(ECON_WIN).fill(0),prod:Array(ECON_WIN).fill(null),harv:Array(ECON_WIN).fill(null)});
+const econ=[newEcon(),newEcon()];
+// Eimer bis zur aktuellen Spielsekunde weiterschieben und dabei leeren
+function econRoll(o){
+  const e=econ[o];
+  // ganzzahlige Zeitbasis aus den Simulationsticks (gameTime summiert Gleitkomma-Schritte und springt an Sekundengrenzen)
+  const s=Math.floor(tick/SIM_HZ);
+  if(e.sec>s) e.sec=s;
+  if(s-e.sec>ECON_WIN) e.sec=s-ECON_WIN;
+  while(e.sec<s){
+    e.sec++;
+    const i=e.sec%ECON_WIN;
+    e.inc[i]=0;
+    e.out[i]=0;
+    e.prod[i]=null;
+    e.harv[i]=null;
+  }
+  return e.sec%ECON_WIN;
+}
+function earn(o,a){
+  credits[o]+=a;
+  econ[o].inc[econRoll(o)]+=a;
+}
+function spend(o,a){
+  credits[o]-=a;
+  econ[o].out[econRoll(o)]+=a;
+}
 const prod=[{building:[],infantry:[],vehicle:[]},{building:[],infantry:[],vehicle:[]}];
 const groups={}; const keys={}; const mouse={x:0,y:0,down:false,sx:0,sy:0,inside:false};
 const cv=document.getElementById('game'), cx=cv.getContext('2d'), mini=document.getElementById('mini'), mx=mini.getContext('2d');
@@ -674,27 +715,190 @@ function engineerAI(e){
   removeEntity(e); checkEnd();
 }
 // ===================== Sammler-KI =====================
-function nearestOre(x,y){
-  let best=null,bd=1e9; const ux=Math.floor(x/T),uy=Math.floor(y/T);
-  for(let i=0;i<ore.length;i++) if(ore[i]>0){ const ox=i%MW,oy=(i/MW)|0,d=Math.abs(ox-ux)+Math.abs(oy-uy); if(d<bd){bd=d;best=[ox,oy];} }
-  return best;
+// Fahrstrecke in Feldern von den Startfeldern zu jedem Feld: Dijkstra mit denselben Kosten und derselben
+// Diagonalregel wie die A*-Wegfindung (gerade 1, diagonal √2). Startfelder zählen auch, wenn sie selbst
+// nicht begehbar sind (Einheit auf einem Andockplatz); Felder außerhalb der Karte werden übergangen.
+function distField(starts){
+  // Float64: der Vergleich mit den Heap-Einträgen muss exakt sein (Float32 rundet √2 ab und verwirft Felder)
+  const d=new Float64Array(MW*MH).fill(Infinity);
+  // Binär-Heap auf festen Feldern (Schlüssel/Knoten), keine Objekte pro Eintrag
+  const hk=distField.hk||(distField.hk=new Float64Array(MW*MH*8));
+  const hn=distField.hn||(distField.hn=new Int32Array(MW*MH*8));
+  let hl=0;
+  const push=(f,n)=>{
+    let i=hl++;
+    while(i>0){
+      const pa=(i-1)>>1;
+      if(hk[pa]<=f) break;
+      hk[i]=hk[pa];
+      hn[i]=hn[pa];
+      i=pa;
+    }
+    hk[i]=f;
+    hn[i]=n;
+  };
+  // entnimmt das kleinste Element; Ergebnis in popK/popN
+  let popK=0,popN=0;
+  const pop=()=>{
+    popK=hk[0];
+    popN=hn[0];
+    const lk=hk[--hl];
+    const ln=hn[hl];
+    let i=0;
+    for(;;){
+      const l=i*2+1;
+      if(l>=hl) break;
+      const m=l+1<hl&&hk[l+1]<hk[l]?l+1:l;
+      if(hk[m]>=lk) break;
+      hk[i]=hk[m];
+      hn[i]=hn[m];
+      i=m;
+    }
+    hk[i]=lk;
+    hn[i]=ln;
+  };
+  for(const [x,y] of starts){
+    if(x<0||y<0||x>=MW||y>=MH) continue;
+    d[y*MW+x]=0;
+    push(0,y*MW+x);
+  }
+  while(hl){
+    pop();
+    const dc=popK;
+    const c=popN;
+    if(dc>d[c]) continue;
+    const x=c%MW;
+    const y=(c/MW)|0;
+    for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy) continue;
+      const nx=x+dx;
+      const ny=y+dy;
+      if(nx<0||ny<0||nx>=MW||ny>=MH||!passable(nx,ny)) continue;
+      if(dx&&dy&&(!passable(x+dx,y)||!passable(x,y+dy))) continue;
+      const n=ny*MW+nx;
+      const nd=dc+(dx&&dy?Math.SQRT2:1);
+      if(nd<d[n]){
+        d[n]=nd;
+        push(nd,n);
+      }
+    }
+  }
+  return d;
 }
 // Andock-/Ausgangsseite: Seite 0 unten, Seite 1 (gespiegelt) oben
 const dockTile=b=>b.owner===1?[b.tx+b.w-2,b.ty-1]:[b.tx+1,b.ty+b.h];
-function nearestRefinery(u){ let best=null,bd=1e9; for(const r of buildingsOf('refinery',u.owner)){ if(u.badRef&&u.badRef[r.id]>gameTime) continue; const d=distTo(u,r); if(d<bd){bd=d;best=r;} } return best; }
+// Andockfelder: jedes begehbare Feld direkt an der Raffinerie (alle liegen in der Entladezone), das Ausgangsfeld zuerst.
+// Am Kartenrand oder bei verbautem Ausgang bleiben die übrigen Seiten nutzbar. Seite 1 in gespiegelter Reihenfolge.
+function dockSpots(r){
+  const [px,py]=dockTile(r);
+  const out=[];
+  for(let y=r.ty-1;y<=r.ty+r.h;y++) for(let x=r.tx-1;x<=r.tx+r.w;x++){
+    if(x>=r.tx&&x<r.tx+r.w&&y>=r.ty&&y<r.ty+r.h) continue;
+    if(!passable(x,y)) continue;
+    out.push([x,y,Math.hypot(x-px,y-py)]);
+  }
+  if(r.owner===1) out.reverse();
+  return out.sort((a,c)=>a[2]-c[2]);
+}
+// Erreichbares Andockfeld mit der kürzesten Fahrt laut Entfernungsfeld dH: [x,y,Strecke] oder null
+function refDock(r,dH){
+  let best=null;
+  for(const [x,y] of dockSpots(r)){
+    const d=dH[y*MW+x];
+    if(d!==Infinity&&(!best||d<best[2])) best=[x,y,d];
+  }
+  return best;
+}
+const refOk=(u,r)=>!!r&&!r.dead&&r.owner===u.owner&&r.type==='refinery'&&!(u.badRef&&u.badRef[r.id]>gameTime);
+// Erzfeld nach tatsächlichem Transportweg: Anfahrt + doppelte Strecke zur Raffinerie (jede weitere Fahrt pendelt dort),
+// Aufschlag für Felder, an denen schon ein anderer Sammler arbeitet. Unerreichbares Erz zählt nicht.
+// Die bevorzugte Raffinerie gilt, solange über sie ein vollständiger Transportweg besteht; sonst alle erreichbaren.
+function bestOre(u){
+  const dH=distField([tileOf(u)]);
+  const reach=buildingsOf('refinery',u.owner).filter(r=>refOk(u,r)&&refDock(r,dH));
+  let best=reach.includes(u.homeRef)?scoreOre(u,dH,[u.homeRef]):null;
+  if(!best) best=scoreOre(u,dH,reach);
+  return best;
+}
+// Seite 1 durchläuft die Felder gespiegelt, damit Gleichstände auf beiden Seiten gleich entschieden werden.
+// Ohne erreichbare Raffinerie zählt nur die Anfahrt (die Rückfahrt meldet dann das Problem).
+function scoreOre(u,dH,refs){
+  const dR=refs.length?distField(refs.flatMap(dockSpots)):null;
+  const busy=entities.filter(h=>h!==u&&h.kind==='u'&&h.type==='harvester'&&h.owner===u.owner&&h.target).map(h=>h.target);
+  const N=MW*MH;
+  let best=null,bs=Infinity;
+  for(let k=0;k<N;k++){
+    const i=u.owner===1?N-1-k:k;
+    if(!(ore[i]>0)||dH[i]===Infinity) continue;
+    const back=dR?dR[i]:0;
+    if(back===Infinity) continue;
+    const x=i%MW;
+    const y=(i/MW)|0;
+    let crowd=0;
+    for(const [bx,by] of busy) if(Math.abs(bx-x)<=1&&Math.abs(by-y)<=1) crowd++;
+    const sc=dH[i]+2*back+8*crowd;
+    if(sc<bs){
+      bs=sc;
+      best=[x,y,back];
+    }
+  }
+  return best;
+}
+// Raffinerie und Andockfeld für die Rückfahrt: die bevorzugte, solange sie erreichbar ist, sonst die mit der
+// kürzesten Fahrstrecke. Ohne erreichbare die nächstgelegene (die Rückfahrt meidet sie dann nach drei Versuchen).
+function pickRefinery(u){
+  const refs=buildingsOf('refinery',u.owner).filter(r=>refOk(u,r));
+  if(!refs.length) return null;
+  const dH=distField([tileOf(u)]);
+  // Entladeauftrag: genau diese Raffinerie; ist sie unerreichbar, bricht die Rückfahrt den Auftrag mit Hinweis ab
+  const o=orderOf(u);
+  if(o&&o.k==='dock'&&refs.includes(o.t)){
+    const s=refDock(o.t,dH);
+    return {r:o.t,at:s?[s[0],s[1]]:dockTile(o.t)};
+  }
+  if(refs.includes(u.homeRef)){
+    const s=refDock(u.homeRef,dH);
+    if(s) return {r:u.homeRef,at:[s[0],s[1]]};
+  }
+  let best=null,bd=Infinity;
+  for(const r of refs){
+    const s=refDock(r,dH);
+    const d=s?s[2]:1e6+distTo(u,r);
+    if(d<bd){
+      bd=d;
+      best={r,at:s?[s[0],s[1]]:dockTile(r)};
+    }
+  }
+  return best;
+}
+function nearestRefinery(u){
+  const p=pickRefinery(u);
+  return p?p.r:null;
+}
+// Abbau- und Entladeauftrag enden in der Sammellogik selbst (voll beladen bzw. leer)
+function harvDone(u,k){
+  if(orderKind(u)===k) finishOrder(u);
+}
 function harvesterAI(u,dt){
   const cap=UNITS.harvester.cap;
   if(u.state==='stopped') return; // bleibt stehen bis zum nächsten Befehl
-  // Bewegung und Wartung gehen vor; danach übernimmt die eigene Sammellogik wieder
-  if(orderOf(u)) return;
+  // Bewegung und Wartung gehen vor; Abbau- und Entladeaufträge steuern die Sammellogik, danach läuft sie automatisch weiter
+  const ko=orderKind(u);
+  if(ko&&ko!=='harvest'&&ko!=='dock') return;
   if(u.state==='manual'){ if(!u.path.length) u.state='idle'; return; }
   if(u.state==='idle') u.state=u.cargo>=cap?'return':'seek';
   if(u.state==='seek'){
     if(u.target&&!(ore[u.target[1]*MW+u.target[0]]>0)) u.manualOre=false; // manuelles Feld erschöpft -> wieder automatisch
-    const t=u.target&&ore[u.target[1]*MW+u.target[0]]>0?u.target:nearestOre(u.x,u.y);
-    if(!t){ if(u.owner===0&&!AIS[0]&&gameTime-(harvesterAI.noOre||-999)>120){ harvesterAI.noOre=gameTime; flash('Kein Erz mehr erreichbar – Sammler stehen still','alert',u); } u.state=u.cargo>0?'return':'wait'; return; }
-    u.target=t; moveTo(u,t[0],t[1]); u.state='toOre';
-    if(u.owner===0&&!AIS[0]&&!u.manualOre){ const r=nearestRefinery(u); const far=r?Math.round(Math.hypot(t[0]-(r.tx+r.w/2),t[1]-(r.ty+r.h/2))):0;
+    const t=u.target&&ore[u.target[1]*MW+u.target[0]]>0?u.target:bestOre(u);
+    if(!t){
+      if(u.owner===0&&!AIS[0]&&gameTime-(harvesterAI.noOre||-999)>120){ harvesterAI.noOre=gameTime; flash('Kein Erz mehr erreichbar – Sammler stehen still','alert',u); }
+      u.state=u.cargo>0?'return':'wait';
+      harvDone(u,'harvest');
+      return;
+    }
+    u.target=[t[0],t[1]]; moveTo(u,t[0],t[1]); u.state='toOre';
+    // Hinweis nach Fahrstrecke (Felder) zur Raffinerie
+    if(u.owner===0&&!AIS[0]&&!u.manualOre){ const r=nearestRefinery(u); const far=r?(t[2]!==undefined&&t[2]!==Infinity?Math.round(t[2]):Math.round(Math.hypot(t[0]-(r.tx+r.w/2),t[1]-(r.ty+r.h/2)))):0;
       if(r&&far>=13&&gameTime-(r.oreWarn||-999)>90){ r.oreWarn=gameTime;
         // Erschöpfung nur melden, wenn im Umkreis von 12 Feldern um die Raffinerie wirklich kein Erz mehr liegt
         let near=false; const cx0=r.tx+r.w/2, cy0=r.ty+r.h/2; for(let y=Math.max(0,Math.floor(cy0-12));y<=Math.min(MH-1,cy0+12)&&!near;y++)for(let x=Math.max(0,Math.floor(cx0-12));x<=Math.min(MW-1,cx0+12);x++) if(ore[y*MW+x]>0&&Math.hypot(x-cx0,y-cy0)<=12){ near=true; break; }
@@ -702,30 +906,131 @@ function harvesterAI(u,dt){
   }
   if(u.state==='toOre'&&!u.path.length){
     const [tx,ty]=tileOf(u); let found=null;
+    // zugewiesenes Feld zuerst, erst danach ein benachbartes (Ziel wird dann umgestellt)
+    const tg=u.target;
+    if(tg&&ore[tg[1]*MW+tg[0]]>0&&Math.abs(tg[0]-tx)<=1&&Math.abs(tg[1]-ty)<=1) found=tg[1]*MW+tg[0];
     for(let dy=-1;dy<=1&&found===null;dy++)for(let dx=-1;dx<=1;dx++){const i=(ty+dy)*MW+tx+dx; if(ore[i]>0){found=i;break;}}
     if(found===null){ u.target=null; u.state='seek'; return; }
+    u.target=[found%MW,(found/MW)|0];
     u.mineIdx=found; u.state='mining'; u.timer=0;
   }
   if(u.state==='mining'){
     u.timer+=dt; if(u.timer<0.25) return; u.timer-=0.25; // Restzeit bleibt erhalten
     const take=Math.min(25,ore[u.mineIdx],cap-u.cargo); ore[u.mineIdx]-=take; u.cargo+=take;
-    if(u.cargo>=cap) u.state='return'; else if(ore[u.mineIdx]<=0){ u.target=null; u.state='seek'; }
+    if(u.cargo>=cap){
+      u.state='return';
+      harvDone(u,'harvest');
+    }
+    else if(ore[u.mineIdx]<=0){ u.target=null; u.state='seek'; }
   }
-  if(u.state==='return'){ const r=nearestRefinery(u); if(!r){u.state='wait';return;} u.dock=r; u.path=pathFor(u,...dockTile(r)); u.state='toRef'; }
+  if(u.state==='return'){
+    const pr=pickRefinery(u);
+    if(!pr){u.state='wait';return;}
+    u.dock=pr.r;
+    u.dockAt=pr.at;
+    u.path=pathFor(u,...u.dockAt);
+    u.state='toRef';
+  }
   if(u.state==='toRef'&&!u.path.length){ if(!u.dock||u.dock.dead||u.dock.owner!==u.owner){u.state='return';return;}
     if(distTo(u,u.dock)<=1.5*T){ u.state='unload'; u.refTries=0; u.timer=0; }
-    else if((u.refTries=(u.refTries||0)+1)<=3){ u.path=pathFor(u,...dockTile(u.dock)); }
-    else { (u.badRef=u.badRef||{})[u.dock.id]=gameTime+30; u.refTries=0; u.dock=null; // 30 s meiden, Alternative suchen
-      if(nearestRefinery(u)) u.state='return'; else { u.state='wait'; if(u.owner===0) flash('Sammler: keine Raffinerie erreichbar'); } } }
+    else if((u.refTries=(u.refTries||0)+1)<=3){ u.path=pathFor(u,...(u.dockAt||dockTile(u.dock))); }
+    else {
+      // 30 s meiden, Alternative suchen; ein Entladeauftrag an diese Raffinerie endet
+      (u.badRef=u.badRef||{})[u.dock.id]=gameTime+30;
+      u.refTries=0;
+      if(u.homeRef===u.dock) u.homeRef=null;
+      u.dock=null;
+      if(nearestRefinery(u)) u.state='return'; else { u.state='wait'; if(u.owner===0) flash('Sammler: keine Raffinerie erreichbar'); }
+      if(orderKind(u)==='dock'){
+        if(u.owner===0&&!AIS[0]) flash('Entladen abgebrochen: Raffinerie nicht erreichbar','alert',u);
+        finishOrder(u);
+      }
+    } }
   if(u.state==='unload'){
     if(!u.dock||u.dock.dead||u.dock.owner!==u.owner||distTo(u,u.dock)>1.5*T){ u.state='return'; return; }
     u.timer+=dt; if(u.timer<0.1) return; u.timer-=0.1;
+    if(u.cargo<=0){
+      u.state='seek';
+      harvDone(u,'dock');
+      return;
+    }
     const room=storageCap(u.owner)-credits[u.owner];
     if(room<=0){ if(u.owner===0) flash('Lager voll – baue Erzsilos!'); u.timer=-1; return; }
-    const a=Math.min(50,u.cargo,room); u.cargo-=a; credits[u.owner]+=a*ECO[u.owner]; stats[u.owner].harvested+=a*ECO[u.owner];
-    if(u.cargo<=0){ u.state='seek'; if(u.owner===0&&onScreen(u)) sfx('money'); }
+    const a=Math.min(50,u.cargo,room); u.cargo-=a; earn(u.owner,a*ECO[u.owner]); stats[u.owner].harvested+=a*ECO[u.owner];
+    if(u.cargo<=0){
+      u.state='seek';
+      if(u.owner===0&&onScreen(u)) sfx('money');
+      harvDone(u,'dock');
+    }
   }
   if(u.state==='wait'){ u.timer+=dt; if(u.timer>2){u.timer=0;u.state='idle';} }
+}
+
+// Sammler-Tätigkeit für Anzeige und Auslastung: mine, drive, unload, idle.
+// Untätig: angehalten, ohne Erz/Raffinerie wartend oder bei vollem Lager blockiert. Bewegung/Wartung zählt als Fahrt.
+function harvClass(u){
+  const k=orderKind(u);
+  if(k&&k!=='harvest'&&k!=='dock') return 'drive';
+  if(u.state==='stopped'||u.state==='wait') return 'idle';
+  if(u.state==='unload') return storageCap(u.owner)-credits[u.owner]<=0?'idle':'unload';
+  if(u.state==='mining') return 'mine';
+  return 'drive';
+}
+const HARV_CLS=['mine','drive','unload','idle'];
+const harvestersOf=o=>entities.filter(h=>h.kind==='u'&&h.type==='harvester'&&h.owner===o&&!h.dead);
+// Auslastung je Bauliste (0..1), null ohne Produktionsgebäude. Wartet ein Auftrag auf Credits, Platzierung
+// oder einen freien Ausgang, steht die Liste still; Energiemangel zählt anteilig.
+const PRODUCER={building:'hq',infantry:'barracks',vehicle:'factory'};
+function prodLoad(o){
+  const r={};
+  for(const qn in PRODUCER){
+    if(!buildingsOf(PRODUCER[qn],o).length){
+      r[qn]=null;
+      continue;
+    }
+    const it=prod[o][qn][0];
+    r[qn]=!it?0:it.status==='run'?1:it.status==='power'?powerFactor(o):0;
+  }
+  return r;
+}
+// einmal je Spielsekunde: Produktionsauslastung und Sammler-Tätigkeit in den aktuellen Eimer
+function econSample(o){
+  const i=econRoll(o);
+  const l=Object.values(prodLoad(o)).filter(v=>v!==null);
+  econ[o].prod[i]=l.length?l.reduce((a,v)=>a+v,0)/l.length:null;
+  const c=[0,0,0,0];
+  for(const h of harvestersOf(o)) c[HARV_CLS.indexOf(harvClass(h))]++;
+  econ[o].harv[i]=c;
+}
+function econStats(o){
+  econRoll(o);
+  const e=econ[o];
+  const sum=a=>a.reduce((x,v)=>x+(v||0),0);
+  // bis die erste Minute vergangen ist, zählt nur die tatsächlich erfasste Zeit
+  const span=Math.max(1,Math.min(ECON_WIN,tick/SIM_HZ-e.start));
+  const inc=Math.round(sum(e.inc)/span*60);
+  const out=Math.round(sum(e.out)/span*60);
+  const ps=e.prod.filter(v=>v!==null);
+  const mix=[0,0,0,0];
+  for(const h of e.harv) if(h) h.forEach((v,j)=>mix[j]+=v);
+  const mt=sum(mix);
+  const hs=harvestersOf(o);
+  return {credits:Math.floor(credits[o]),cap:storageCap(o),inc,out,net:inc-out,harv:hs.length,idle:hs.filter(h=>harvClass(h)==='idle').length,
+    mix:mt?mix.map(v=>v/mt):null,power:powerStats(o),prod:ps.length?sum(ps)/ps.length:null,lists:prodLoad(o)};
+}
+// Taste „.“ bzw. Klick in der Übersicht: nächsten untätigen Sammler auswählen und die Kamera hinbewegen
+function jumpIdleHarvester(){
+  const idle=harvestersOf(0).filter(h=>harvClass(h)==='idle');
+  if(!idle.length){
+    flash('Keine untätigen Sammler');
+    return null;
+  }
+  const h=idle[(idle.indexOf(selected.length===1?selected[0]:null)+1)%idle.length];
+  selected=[h];
+  cam.x=h.x-cv.width/2;
+  cam.y=h.y-cv.height/2;
+  sfx('click');
+  return h;
 }
 
 // ===================== Produktion mit Warteschlangen =====================
@@ -736,7 +1041,7 @@ function enqueue(k,o){
   q.push({type:k,paid:0,progress:0,ready:false}); return true;
 }
 function dequeue(k,o){ // letzten Auftrag dieses Typs entfernen
-  const q=prod[o][queueOf(k)]; for(let i=q.length-1;i>=0;i--) if(q[i].type===k){ credits[o]+=q[i].paid; q.splice(i,1); if(placing===k&&!q.some(x=>x.ready)) placing=null; return true; } return false;
+  const q=prod[o][queueOf(k)]; for(let i=q.length-1;i>=0;i--) if(q[i].type===k){ earn(o,q[i].paid); q.splice(i,1); if(placing===k&&!q.some(x=>x.ready)) placing=null; return true; } return false;
 }
 // Zustände je Auftrag: wait (Warteschlange), run, credits, power, ready, blocked, nobld
 const STATUS={wait:'In Warteschlange',run:'In Produktion',credits:'Wartet auf Credits',power:'Verlangsamt: Energiemangel',ready:'Fertig – zum Platzieren anklicken',blocked:'Ausgang blockiert',nobld:'Produktionsgebäude fehlt'};
@@ -748,7 +1053,7 @@ function updateProduction(o,dt){
     if(it.ready){ it.status='ready'; continue; }
     if(!reqMet(it.type,o)){ it.status='nobld'; continue; }
     const def=BUILDINGS[it.type]||UNITS[it.type], per=def.cost/def.time*dt*pf*prodFactor(o,qn);
-    if(it.paid<def.cost){ const pay=Math.min(per,def.cost-it.paid,credits[o]); if(pay<=0){ it.status='credits'; continue; } credits[o]-=pay; it.paid+=pay;
+    if(it.paid<def.cost){ const pay=Math.min(per,def.cost-it.paid,credits[o]); if(pay<=0){ it.status='credits'; continue; } spend(o,pay); it.paid+=pay;
       it.status=pay<Math.min(per,def.cost-it.paid+pay)-1e-9?'credits':powerFactor(o)<1?'power':'run'; }
     it.progress=it.paid/def.cost;
     if(it.progress>=0.9999){
@@ -781,6 +1086,8 @@ function formation(units,tx,ty,fn){ // gemeinsame Ankunftsformation (Quadrat ums
 // move: erzwungene Bewegung, endet am Ziel · amove: Angriffsmarsch, endet am Ziel
 // raid: KI-Welle wie amove, endet aber nicht am Ziel (die KI vergibt ein neues) · attack: manuelles Ziel, endet mit dem Ziel
 // capture: Ingenieur · service: Wartung, until = Ende bei diesem HP-Anteil (0 = bei Ankunft) · hold: endet nie von selbst
+// harvest: Sammler füllt sich an Feld x,y (endet voll beladen oder ohne erreichbares Erz)
+// dock: Sammler entlädt an Raffinerie t (endet leer) und nutzt sie danach bevorzugt
 const ORDER={
   move:{name:'Bewegen',acquire:false,col:'#4cd37a'},
   amove:{name:'Angriffsmarsch',acquire:true,col:'#ff9a3a'},
@@ -789,6 +1096,8 @@ const ORDER={
   capture:{name:'Ingenieureinsatz',acquire:false,col:'#5ab0ff'},
   service:{name:'Wartung',acquire:false,col:'#5ab0ff'},
   hold:{name:'Stellung halten',acquire:true,col:'#f2c94c'},
+  harvest:{name:'Erz abbauen',acquire:false,col:'#5be29c'},
+  dock:{name:'Entladen',acquire:false,col:'#e8b04a'},
 };
 const orderOf=u=>u.orders&&u.orders[0]||null;
 const orderKind=u=>{
@@ -830,6 +1139,23 @@ function startOrder(u,o){
   }
   if(o.k==='hold'){
     u.path=[];
+    return;
+  }
+  if(o.k==='harvest'){
+    // voll beladen: nichts abzubauen, gleich weiter zum nächsten Auftrag (ohne weiteren zur Raffinerie)
+    if(u.cargo>=UNITS.harvester.cap){
+      u.state='return';
+      finishOrder(u);
+      return;
+    }
+    u.target=[o.x,o.y];
+    u.manualOre=true;
+    u.state='seek';
+    return;
+  }
+  if(o.k==='dock'){
+    u.homeRef=o.t;
+    u.state='return';
     return;
   }
   if(u.type==='harvester'){
@@ -936,6 +1262,7 @@ function orderValid(u,o){
   if(o.k==='attack') return !!t&&!t.dead&&t.owner!==u.owner&&!(t.kind==='u'&&!canSee(u.owner,t)&&distTo(u,t)>UNITS[u.type].sight*T);
   if(o.k==='capture') return !!t&&!t.dead&&engineerActOk(u,t,o.act);
   if(o.k==='service') return !!t&&!t.dead&&t.owner===u.owner;
+  if(o.k==='dock') return !!t&&!t.dead&&t.owner===u.owner;
   return true;
 }
 // Ingenieur: die beim Befehl beabsichtigte Aktion muss noch möglich sein (kein Verbrauch für intakte eigene Gebäude)
@@ -978,7 +1305,7 @@ function orderTick(u){
 // Zielpunkt eines Auftrags in Weltkoordinaten (für Anzeige und Warteschlange), null bei „Stellung halten“
 function orderPoint(o){
   // feindliche Einheiten nur anzeigen, solange sie sichtbar sind
-  if(o.k==='attack'||o.k==='capture') return o.t&&!o.t.dead&&(o.t.kind==='b'||canSee(1-o.t.owner,o.t))?[o.t.x,o.t.y]:null;
+  if(o.k==='attack'||o.k==='capture'||o.k==='dock') return o.t&&!o.t.dead&&(o.t.kind==='b'||canSee(1-o.t.owner,o.t))?[o.t.x,o.t.y]:null;
   if(o.x===undefined) return null;
   return [o.x*T+T/2,o.y*T+T/2];
 }
@@ -1080,7 +1407,7 @@ function placeReason(type,tx,ty,o){
   return null;
 }
 // Verkauf bringt den halben Gebäudewert (Raffinerie: 250, der mitgelieferte Sammler ist nicht enthalten)
-function sellBuilding(b){ credits[b.owner]+=Math.floor(bldValue(b.type)/2); removeEntity(b); if(b.owner===0){ flash('Gebäude verkauft'); sfx('place'); } checkEnd(); }
+function sellBuilding(b){ earn(b.owner,Math.floor(bldValue(b.type)/2)); removeEntity(b); if(b.owner===0){ flash('Gebäude verkauft'); sfx('place'); } checkEnd(); }
 function canPlace(type,tx,ty,o){ return !placeReason(type,tx,ty,o); }
 function placeBuilding(type,tx,ty,o){
   const q=prod[o].building; if(!q[0]||q[0].type!==type||!q[0].ready) return false;
@@ -1097,7 +1424,7 @@ function placeBuilding(type,tx,ty,o){
 // Fahrzeuge: an eigener Waffenfabrik (≤1,5 Felder), Sammler zusätzlich beim Entladen an der Raffinerie: 4 % HP/s, Vollreparatur 40 % des Preises
 // Infanterie: an eigener Kaserne 5 % HP/s, Vollheilung 30 % des Preises. Einheiten unter Beschuss (letzte 4 s) werden nicht repariert.
 const REP={bldRate:0.025,bldCost:0.5,vehRate:0.04,vehCost:0.4,infRate:0.05,infCost:0.3,combatLock:4,zone:1.5};
-function payRepair(o,cost){ if(credits[o]<cost) return false; credits[o]-=cost; return true; }
+function payRepair(o,cost){ if(credits[o]<cost) return false; spend(o,cost); return true; }
 function nearBld(u,type){ return buildingsOf(type,u.owner).some(b=>distTo(u,b)<=REP.zone*T); }
 function updateRepair(dt){
   for(const e of entities){
@@ -1327,7 +1654,7 @@ function aiUpdate(ai,dt){
     w.arrived=false;
     moveTo(u,w.x,w.y);
   }
-  credits[o]+=cfg.trickle;
+  earn(o,cfg.trickle);
 }
 
 // ===================== Nebel des Krieges =====================
@@ -1428,6 +1755,7 @@ var update=function(dt){
   for(const o of ord){ updateProduction(o,dt); if(AIS[o]) aiUpdate(AIS[o],dt); }
   updateRepair(dt);
   if(tick%SIM_HZ===0) for(const b of entities) if(b.pendingHarv&&!b.dead) deliverHarvester(b);
+  if(tick%SIM_HZ===0) for(const o of [0,1]) econSample(o);
   const list=tick&1?[...entities].reverse():[...entities];
   for(const e of list){
     if(e.dead) continue;
@@ -2074,8 +2402,54 @@ function clickProd(k){
   if(BUILDINGS[k]&&q[0]&&q[0].ready&&q[0].type===k){ placing=k; sfx('click'); return; }
   if(enqueue(k,0)) sfx('queue');
 }
+const fmtN=v=>Math.round(Math.abs(v)).toLocaleString('de-DE');
+const fmtRate=v=>(v>0?'+':v<0?'−':'±')+fmtN(v)+'/min';
+const MIX_COL=['#5be29c','#5ab0ff','#f2c94c','#ff6a5a'], MIX_NAME=['Abbau','Fahrt','Entladen','Untätig'];
+let ecoOpen=false;
+function toggleEcon(){
+  ecoOpen=!ecoOpen;
+  renderEcon();
+}
+function renderEcon(){
+  const el=document.getElementById('eco');
+  el.style.display=ecoOpen&&started?'block':'none';
+  if(!ecoOpen) return;
+  const s=econStats(0);
+  const row=(k,v,c)=>`<div class="r${c&&c.includes('sum')?' sum':''}"><span>${k}</span><b class="${c||''}">${v}</b></div>`;
+  const pct=v=>v===null?'–':Math.round(v*100)+' %';
+  const L=s.lists;
+  let h='<h4>Wirtschaft · letzte 60 s</h4>';
+  h+=row('Credits',fmtN(s.credits)+' / '+fmtN(s.cap)+' ('+Math.round(s.credits/s.cap*100)+' %)');
+  h+=row('Einnahmen',fmtRate(s.inc),'pos');
+  h+=row('Ausgaben',fmtRate(-s.out),s.out?'neg':'');
+  h+=row('Bilanz',fmtRate(s.net),'sum '+(s.net>0?'pos':s.net<0?'neg':''));
+  h+=row('Sammler',(s.harv-s.idle)+' aktiv · '+(s.idle?'<span class="idle" data-idle="1">'+s.idle+' untätig</span>':'0 untätig'));
+  if(s.mix){
+    h+='<div class="mix" title="Sammlerauslastung der letzten 60 s">'+s.mix.map((v,j)=>`<i style="width:${(v*100).toFixed(1)}%;background:${MIX_COL[j]}"></i>`).join('')+'</div>';
+    h+='<div class="leg">'+s.mix.map((v,j)=>`<span><em style="background:${MIX_COL[j]}"></em>${MIX_NAME[j]} ${Math.round(v*100)} %</span>`).join('')+'</div>';
+  }
+  h+=row('Energie',s.power.u+' / '+s.power.p,s.power.u>s.power.p?'neg':'');
+  h+=row('Produktion',pct(s.prod));
+  h+=`<div class="leg">Gebäude ${pct(L.building)} · Infanterie ${pct(L.infantry)} · Fahrzeuge ${pct(L.vehicle)} (jetzt)</div>`;
+  h+='<div class="hint">E schließen · Taste „.“ springt zum nächsten untätigen Sammler</div>';
+  el.innerHTML=h;
+}
+document.getElementById('ecobar').addEventListener('mousedown',()=>{ if(started) toggleEcon(); });
+document.getElementById('eco').addEventListener('mousedown',ev=>{
+  if(!ev.target.closest('[data-idle]')||paused||gameOver) return;
+  jumpIdleHarvester();
+  renderEcon();
+});
 function updateUI(){
   document.getElementById('cred').textContent=Math.floor(credits[0])+' / '+storageCap(0);
+  if(started){
+    const s=econStats(0);
+    const ne=document.getElementById('net');
+    ne.textContent=fmtRate(s.net);
+    ne.className=s.net>0?'pos':s.net<0?'neg':'';
+    document.getElementById('idleh').textContent=s.idle?'· '+s.idle+' Sammler untätig':'';
+    renderEcon();
+  }
   const p=powerStats(0), pe=document.getElementById('power'); pe.textContent=p.p+' erz. · '+p.u+' verbr.'; const low=p.u>p.p; if(low&&pe.className!=='low'&&started) say('Energie niedrig'); pe.className=low?'low':'';
   { const g=powerGrid(0), el=document.getElementById('grid');
     el.innerHTML=PRIO[0].map((k,i)=>{ const r=g.r[k], pct=Math.round(r*100), cls=r>=1?'okc':r>0?'warn':'bad', tur=entities.filter(e=>e.kind==='b'&&e.owner===0&&e.type==='turret'), txt=k==='defense'&&g.d[k]?`${tur.filter(turretOnline).length}/${tur.length} Türme`:k==='radar'?(r>=1?'an':'aus'):(r>=1?'100 %':`${pct} % → Tempo ${Math.round(powerFactor(0)*100)} %`);
@@ -2149,7 +2523,7 @@ document.getElementById('vm').oninput=e=>{ initAudio(); MUSVOL=0.85*e.target.val
 document.getElementById('vs').oninput=e=>{ initAudio(); if(sfxBus) sfxBus.gain.value=2.6*e.target.value/70; VOICEVOL=Math.min(1,e.target.value/70); };
 for(const qn of ['building','infantry','vehicle']){ const el=document.getElementById('ql-'+qn); el.addEventListener('contextmenu',ev=>ev.preventDefault());
   el.addEventListener('mousedown',ev=>{ const c=ev.target.closest('.chip'); if(!c||gameOver||paused) return; const q=prod[0][c.dataset.q], i=+c.dataset.i, it=q[i]; if(!it) return;
-    if(ev.target.closest('.x')||ev.button===2){ credits[0]+=it.paid; q.splice(i,1); if(placing===it.type&&i===0) placing=null; flash('Auftrag storniert'); sfx('click'); updateUI(); return; }
+    if(ev.target.closest('.x')||ev.button===2){ earn(0,it.paid); q.splice(i,1); if(placing===it.type&&i===0) placing=null; flash('Auftrag storniert'); sfx('click'); updateUI(); return; }
     if(it.ready&&i===0){ placing=it.type; sfx('click'); } }); }
 document.getElementById('cam').onclick=()=>{ initAudio(); startAttackMove(); };
 document.getElementById('chalt').onclick=()=>{ initAudio(); doStop(); };
@@ -2170,6 +2544,8 @@ addEventListener('keydown',e=>{ if(e.code==='KeyP'||e.code==='Pause'){ setPause(
   if(e.code==='Escape'){ placing=null; selected=[]; }
   if(e.code==='Space'){ e.preventDefault(); if(lastAlert){ cam.x=lastAlert.x-cv.width/2; cam.y=lastAlert.y-cv.height/2; } else flash('Noch kein Alarm'); }
   if(e.code==='KeyR'){ toggleRepair(); }
+  if(e.code==='KeyE'){ toggleEcon(); }
+  if(e.code==='Period'){ jumpIdleHarvester(); }
   if(e.code==='KeyF'){ startAttackMove(); }
   if(e.code==='KeyH'){ doStop(); }
   if(e.code==='KeyG'){ doHold(e.shiftKey); }
@@ -2244,20 +2620,11 @@ function rightCommand(hov,tx,ty,wx,wy,queue){
     sfx('move');
     return;
   }
-  // Sammler: Erzfeld oder Raffinerie direkt anweisen. Eigener Ablauf außerhalb der Auftragsverwaltung:
-  // ersetzt auch mit Umschalt alle Aufträge (Abbau-/Rückkehraufträge in der Warteschlange folgen in Version 0.3.1)
+  // Sammler: Erzfeld (Abbauauftrag) oder Raffinerie (Entladeauftrag); mit Umschalt in die Warteschlange
   const isOre=ore[ty*MW+tx]>0;
   const ref=hov&&hov.owner===0&&hov.type==='refinery';
   const harvs=units.filter(u=>u.type==='harvester'&&(isOre||ref));
-  for(const u of harvs){
-    clearOrders(u);
-    if(isOre){
-      u.target=[tx,ty];
-      u.manualOre=true;
-      u.state='seek';
-    }
-    else u.state='return';
-  }
+  for(const u of harvs) command(u,isOre?{k:'harvest',x:tx,y:ty}:{k:'dock',t:hov},queue);
   issueMove(units.filter(u=>!harvs.includes(u)),tx,ty,queue);
   if(queue) effects.push({t:'flash',x:wx,y:wy,life:0.25,max:0.25});
   sfx('move');
@@ -2393,6 +2760,7 @@ function serialize(){
     groups:Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v.filter(e=>!e.dead).map(e=>e.id)])),
     // alle Geschosse im Flug, auch wenn Schütze oder Ziel schon zerstört sind (Kurzform des Objekts für die Trefferlogik)
     proj:effects.filter(f=>f.t==='proj').map(f=>({kind:f.kind,x:f.x,y:f.y,x2:f.x2,y2:f.y2,sx:f.sx,sy:f.sy,life:f.life,max:f.max,spd:f.spd,dmg:f.dmg,src:projRef(f.src),tgt:projRef(f.tgt)})),
+    econ:econ.map(e=>JSON.parse(JSON.stringify(e))),
     simSeed,fogT,vis:bits(vis),visAI:bits(visAI),lastUnitAlarm:damage.lastUnitAlarm??null,noOre:harvesterAI.noOre??null,
     log:eventLog.slice(-40),pings:pings.filter(p=>gameTime-p.t<6),lastAlert,tut:Object.assign({},TUT),
     revealed:!!updateFog.revealed,maxEB:updateFog.maxEB||0,lastSight:updateFog.lastSight||-99,
@@ -2469,6 +2837,9 @@ function applyState(st){
   const pref=v=>typeof v==='number'?byId.get(v):v&&(byId.get(v.id)||Object.assign({dead:true},v));
   effects=(st.proj||[]).map(f=>Object.assign({},f,{t:'proj',src:pref(f.src),tgt:pref(f.tgt)})).filter(f=>f.src&&f.tgt);
   simSeed=typeof st.simSeed==='number'?st.simSeed:1; fogT=typeof st.fogT==='number'?st.fogT:0; // ältere Spielstände: feste Standardwerte
+  // Wirtschaftsfenster: ältere oder unvollständige Spielstände beginnen mit leerem Fenster
+  const ecoOk=e=>e&&typeof e.sec==='number'&&typeof e.start==='number'&&['inc','out','prod','harv'].every(k=>Array.isArray(e[k])&&e[k].length===ECON_WIN);
+  econ.forEach((e,i)=>Object.assign(e,Array.isArray(st.econ)&&ecoOk(st.econ[i])?JSON.parse(JSON.stringify(st.econ[i])):Object.assign(newEcon(),{start:tick/SIM_HZ})));
   damage.lastUnitAlarm=st.lastUnitAlarm??undefined; harvesterAI.noOre=st.noOre??undefined; gridCache[0]={}; gridCache[1]={};
   terrainC=null; cam.x=st.cam.x; cam.y=st.cam.y;
   started=true; document.getElementById('menu').style.display='none'; document.getElementById('end').style.display='none';
@@ -2580,7 +2951,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
