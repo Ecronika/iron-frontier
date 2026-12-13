@@ -186,3 +186,120 @@ test('Spielstand: Abbau-/Entladeaufträge, gewählte Raffinerie und Wirtschaftsf
   assert.strictEqual(r.after.inc,r.inc); assert.strictEqual(r.after.out,r.out);
   assert.deepStrictEqual(errs,[]); await p.close();
 });
+
+// ---- Regressionstests aus dem Review zu 0.3.1 ----
+// Sammler-Entladungen an einer bestimmten Raffinerie zählen (Ladung sinkt beim Entladen)
+const UNLOADS=`(h,G,secs)=>{ const seen={}; let last=h.cargo; for(let i=0;i<secs*G.SIM_HZ;i++){ G.step(1/G.SIM_HZ); if(h.cargo<last&&h.dock) seen[h.dock.id]=(seen[h.dock.id]||0)+(last-h.cargo); last=h.cargo; } return seen; }`;
+
+test('Raffinerie am unteren Kartenrand (Spieler): Andockfeld liegt in der Karte, Sammler liefert',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,(F,U)=>{const {G,T,I}=F; const unloads=eval(U);
+    for(let y=66;y<80;y++) for(let x=4;x<24;x++){ G.terrain[I(x,y)]=0; }
+    const ref=G.addBuilding('refinery',10,78,0); for(let x=14;x<17;x++) G.ore[I(x,70)]=500;
+    const h=G.addUnit('harvester',11*T+16,74*T+16,0);
+    const spots=G.dockSpots(ref);
+    const seen=unloads(h,G,45);
+    return {spots,got:seen[ref.id]||0,state:h.state};},UNLOADS);
+  assert.ok(r.spots.length&&r.spots.every(([x,y])=>x>=0&&y>=0&&x<80&&y<80),'Andockfeld außerhalb der Karte');
+  assert.ok(r.got>0,'keine Lieferung an der Randraffinerie, Zustand '+r.state);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Raffinerie am oberen Kartenrand (KI): Sammler der KI liefert über ein seitliches Andockfeld',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,(F,U)=>{const {G,T,I}=F; const unloads=eval(U);
+    for(let y=0;y<14;y++) for(let x=56;x<76;x++){ G.terrain[I(x,y)]=0; }
+    const ref=G.addBuilding('refinery',64,0,1); for(let x=60;x<63;x++) G.ore[I(x,9)]=500;
+    const h=G.addUnit('harvester',65*T+16,5*T+16,1);
+    const seen=unloads(h,G,45);
+    return {got:seen[ref.id]||0,state:h.state};},UNLOADS);
+  assert.ok(r.got>0,'keine Lieferung an der KI-Randraffinerie, Zustand '+r.state);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Andockfeld verbaut: Raffinerie bleibt über die Seiten erreichbar',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,(F,U)=>{const {G,T,tx,ty,I}=F; const unloads=eval(U);
+    const ref=G.addBuilding('refinery',tx,ty,0);
+    for(let y=ty+2;y<=ty+3;y++) for(let x=tx-1;x<=tx+3;x++) G.terrain[I(x,y)]=1; // Fels unter der Raffinerie
+    for(let y=ty;y<ty+2;y++) G.ore[I(tx-6,y)]=500;
+    const h=G.addUnit('harvester',(tx-4)*T+16,ty*T+16,0);
+    const seen=unloads(h,G,45);
+    return {got:seen[ref.id]||0,state:h.state};},UNLOADS);
+  assert.ok(r.got>0,'nicht entladen, Zustand '+r.state);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Bevorzugte Raffinerie unerreichbar: Sammler nutzt die erreichbare Alternative',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,(F,U)=>{const {G,T,tx,ty,I}=F; const unloads=eval(U);
+    const a=G.addBuilding('refinery',tx,ty,0), b=G.addBuilding('refinery',tx+10,ty,0);
+    // Wasserring um A
+    for(let y=ty-2;y<=ty+3;y++) for(let x=tx-2;x<=tx+4;x++) if((y===ty-2||y===ty+3||x===tx-2||x===tx+4)&&G.occAt(x,y)<0) G.terrain[I(x,y)]=2;
+    for(let x=tx+10;x<tx+13;x++) G.ore[I(x,ty+6)]=1000;
+    const h=G.addUnit('harvester',(tx+11)*T+16,(ty+4)*T+16,0); h.homeRef=a;
+    const seen=unloads(h,G,45);
+    return {atB:seen[b.id]||0,atA:seen[a.id]||0,state:h.state};},UNLOADS);
+  assert.ok(r.atB>0,'keine Lieferung an der erreichbaren Raffinerie, Zustand '+r.state);
+  assert.strictEqual(r.atA,0);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Fahrstrecke: fünf Diagonalfelder sind länger als sechs gerade',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty,I}=F;
+    for(let y=ty-1;y<=ty+7;y++) for(let x=tx-1;x<=tx+8;x++) if(G.occAt(x,y)<0) G.terrain[I(x,y)]=0; // freie, ebene Fläche
+    const h=G.addUnit('harvester',tx*T+16,ty*T+16,0); h.state='stopped';
+    G.ore[I(tx+5,ty+5)]=500; G.ore[I(tx+6,ty)]=500;
+    const d=G.distField([[tx,ty]]);
+    return {diag:d[I(tx+5,ty+5)],straight:d[I(tx+6,ty)],pick:G.bestOre(h).slice(0,2),B:[tx+6,ty]};});
+  assert.ok(Math.abs(r.diag-5*Math.SQRT2)<1e-4,'Diagonalstrecke '+r.diag);
+  assert.strictEqual(r.straight,6);
+  assert.deepStrictEqual(r.pick,r.B);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Abbau: das zugewiesene Erzfeld wird vor dem Nachbarfeld abgebaut',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty,I}=F;
+    G.addBuilding('refinery',tx,ty,0);
+    const x=tx+1, y=ty+7; G.ore[I(x,y)]=500; G.ore[I(x-1,y-1)]=500;
+    const h=G.addUnit('harvester',(tx+1)*T+16,(ty+3)*T+16,0);
+    G.command(h,{k:'harvest',x,y},false);
+    for(let i=0;i<30*G.SIM_HZ&&h.cargo<500;i++) G.step(1/G.SIM_HZ);
+    return {chosen:G.ore[I(x,y)],neighbour:G.ore[I(x-1,y-1)],cargo:h.cargo};});
+  assert.strictEqual(r.cargo,500); assert.strictEqual(r.chosen,0); assert.strictEqual(r.neighbour,500);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Wirtschaftsfenster: zwei Sekunden mit unterschiedlicher Sammlertätigkeit landen in zwei Eimern',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F;
+    G.addBuilding('refinery',tx,ty,0);
+    const h=G.addUnit('harvester',(tx+1)*T+16,(ty+4)*T+16,0);
+    while(G.tick%G.SIM_HZ!==1) G.step(1/G.SIM_HZ);
+    G.issueStop([h]);
+    for(let i=0;i<G.SIM_HZ;i++) G.step(1/G.SIM_HZ);
+    G.command(h,{k:'move',x:tx+12,y:ty+4},false);
+    for(let i=0;i<G.SIM_HZ;i++) G.step(1/G.SIM_HZ);
+    const e=G.econ[0], s=Math.floor(G.tick/G.SIM_HZ);
+    return {a:e.harv[(s-1)%60],b:e.harv[s%60],tick:G.tick};});
+  assert.deepStrictEqual(r.a,[0,0,0,1],'erste Sekunde (angehalten)');
+  assert.deepStrictEqual(r.b,[0,1,0,0],'zweite Sekunde (Fahrt)');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('Voll beladener Sammler: Abbauauftrag wird übersprungen, der folgende Entladeauftrag startet sofort',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty,I}=F;
+    const ref=G.addBuilding('refinery',tx,ty,0); G.ore[I(tx+1,ty+14)]=500;
+    const h=G.addUnit('harvester',(tx+1)*T+16,(ty+5)*T+16,0); h.cargo=500; h.state='stopped';
+    G.command(h,{k:'harvest',x:tx+1,y:ty+14},false); G.command(h,{k:'dock',t:ref},true);
+    const first=h.orders.map(o=>o.k);
+    let maxY=h.y; for(let i=0;i<20*G.SIM_HZ&&h.orders.length;i++){ G.step(1/G.SIM_HZ); maxY=Math.max(maxY,h.y); }
+    return {first,startY:(ty+5)*T+16,maxY,cargo:h.cargo,left:h.orders.length};});
+  assert.deepStrictEqual(r.first,['dock']);
+  assert.ok(r.maxY<=r.startY+4,'Sammler fuhr Richtung Erzfeld: '+(r.maxY-r.startY)+' px');
+  assert.strictEqual(r.cargo,0); assert.strictEqual(r.left,0);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});

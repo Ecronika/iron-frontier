@@ -407,7 +407,9 @@ const econ=[newEcon(),newEcon()];
 // Eimer bis zur aktuellen Spielsekunde weiterschieben und dabei leeren
 function econRoll(o){
   const e=econ[o];
-  const s=Math.floor(gameTime);
+  // ganzzahlige Zeitbasis aus den Simulationsticks (gameTime summiert Gleitkomma-Schritte und springt an Sekundengrenzen)
+  const s=Math.floor(tick/SIM_HZ);
+  if(e.sec>s) e.sec=s;
   if(s-e.sec>ECON_WIN) e.sec=s-ECON_WIN;
   while(e.sec<s){
     e.sec++;
@@ -713,54 +715,125 @@ function engineerAI(e){
   removeEntity(e); checkEnd();
 }
 // ===================== Sammler-KI =====================
-// Wegstrecke in Feldern von den Startfeldern zu jedem Feld (Breitensuche, gleiche Diagonalregel wie die Wegfindung).
-// Startfelder zählen auch, wenn sie selbst nicht begehbar sind (Einheit auf einem Andockplatz).
+// Fahrstrecke in Feldern von den Startfeldern zu jedem Feld: Dijkstra mit denselben Kosten und derselben
+// Diagonalregel wie die A*-Wegfindung (gerade 1, diagonal √2). Startfelder zählen auch, wenn sie selbst
+// nicht begehbar sind (Einheit auf einem Andockplatz); Felder außerhalb der Karte werden übergangen.
 function distField(starts){
-  const d=new Float32Array(MW*MH).fill(Infinity);
-  const q=[];
+  // Float64: der Vergleich mit den Heap-Einträgen muss exakt sein (Float32 rundet √2 ab und verwirft Felder)
+  const d=new Float64Array(MW*MH).fill(Infinity);
+  // Binär-Heap auf festen Feldern (Schlüssel/Knoten), keine Objekte pro Eintrag
+  const hk=distField.hk||(distField.hk=new Float64Array(MW*MH*8));
+  const hn=distField.hn||(distField.hn=new Int32Array(MW*MH*8));
+  let hl=0;
+  const push=(f,n)=>{
+    let i=hl++;
+    while(i>0){
+      const pa=(i-1)>>1;
+      if(hk[pa]<=f) break;
+      hk[i]=hk[pa];
+      hn[i]=hn[pa];
+      i=pa;
+    }
+    hk[i]=f;
+    hn[i]=n;
+  };
+  // entnimmt das kleinste Element; Ergebnis in popK/popN
+  let popK=0,popN=0;
+  const pop=()=>{
+    popK=hk[0];
+    popN=hn[0];
+    const lk=hk[--hl];
+    const ln=hn[hl];
+    let i=0;
+    for(;;){
+      const l=i*2+1;
+      if(l>=hl) break;
+      const m=l+1<hl&&hk[l+1]<hk[l]?l+1:l;
+      if(hk[m]>=lk) break;
+      hk[i]=hk[m];
+      hn[i]=hn[m];
+      i=m;
+    }
+    hk[i]=lk;
+    hn[i]=ln;
+  };
   for(const [x,y] of starts){
     if(x<0||y<0||x>=MW||y>=MH) continue;
     d[y*MW+x]=0;
-    q.push(y*MW+x);
+    push(0,y*MW+x);
   }
-  for(let h=0;h<q.length;h++){
-    const c=q[h];
+  while(hl){
+    pop();
+    const dc=popK;
+    const c=popN;
+    if(dc>d[c]) continue;
     const x=c%MW;
     const y=(c/MW)|0;
     for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){
       if(!dx&&!dy) continue;
       const nx=x+dx;
       const ny=y+dy;
-      const n=ny*MW+nx;
-      if(nx<0||ny<0||nx>=MW||ny>=MH||d[n]<=d[c]+1||!passable(nx,ny)) continue;
+      if(nx<0||ny<0||nx>=MW||ny>=MH||!passable(nx,ny)) continue;
       if(dx&&dy&&(!passable(x+dx,y)||!passable(x,y+dy))) continue;
-      d[n]=d[c]+1;
-      q.push(n);
+      const n=ny*MW+nx;
+      const nd=dc+(dx&&dy?Math.SQRT2:1);
+      if(nd<d[n]){
+        d[n]=nd;
+        push(nd,n);
+      }
     }
   }
   return d;
 }
 // Andock-/Ausgangsseite: Seite 0 unten, Seite 1 (gespiegelt) oben
 const dockTile=b=>b.owner===1?[b.tx+b.w-2,b.ty-1]:[b.tx+1,b.ty+b.h];
+// Andockfelder: jedes begehbare Feld direkt an der Raffinerie (alle liegen in der Entladezone), das Ausgangsfeld zuerst.
+// Am Kartenrand oder bei verbautem Ausgang bleiben die übrigen Seiten nutzbar. Seite 1 in gespiegelter Reihenfolge.
+function dockSpots(r){
+  const [px,py]=dockTile(r);
+  const out=[];
+  for(let y=r.ty-1;y<=r.ty+r.h;y++) for(let x=r.tx-1;x<=r.tx+r.w;x++){
+    if(x>=r.tx&&x<r.tx+r.w&&y>=r.ty&&y<r.ty+r.h) continue;
+    if(!passable(x,y)) continue;
+    out.push([x,y,Math.hypot(x-px,y-py)]);
+  }
+  if(r.owner===1) out.reverse();
+  return out.sort((a,c)=>a[2]-c[2]);
+}
+// Erreichbares Andockfeld mit der kürzesten Fahrt laut Entfernungsfeld dH: [x,y,Strecke] oder null
+function refDock(r,dH){
+  let best=null;
+  for(const [x,y] of dockSpots(r)){
+    const d=dH[y*MW+x];
+    if(d!==Infinity&&(!best||d<best[2])) best=[x,y,d];
+  }
+  return best;
+}
 const refOk=(u,r)=>!!r&&!r.dead&&r.owner===u.owner&&r.type==='refinery'&&!(u.badRef&&u.badRef[r.id]>gameTime);
 // Erzfeld nach tatsächlichem Transportweg: Anfahrt + doppelte Strecke zur Raffinerie (jede weitere Fahrt pendelt dort),
 // Aufschlag für Felder, an denen schon ein anderer Sammler arbeitet. Unerreichbares Erz zählt nicht.
-// Seite 1 durchläuft die Felder gespiegelt, damit Gleichstände auf beiden Seiten gleich entschieden werden.
+// Die bevorzugte Raffinerie gilt, solange über sie ein vollständiger Transportweg besteht; sonst alle erreichbaren.
 function bestOre(u){
   const dH=distField([tileOf(u)]);
-  const refs=buildingsOf('refinery',u.owner).filter(r=>refOk(u,r));
-  const home=refOk(u,u.homeRef)?[u.homeRef]:refs;
-  const dR=home.length?distField(home.map(dockTile)):null;
+  const reach=buildingsOf('refinery',u.owner).filter(r=>refOk(u,r)&&refDock(r,dH));
+  let best=reach.includes(u.homeRef)?scoreOre(u,dH,[u.homeRef]):null;
+  if(!best) best=scoreOre(u,dH,reach);
+  return best;
+}
+// Seite 1 durchläuft die Felder gespiegelt, damit Gleichstände auf beiden Seiten gleich entschieden werden.
+// Ohne erreichbare Raffinerie zählt nur die Anfahrt (die Rückfahrt meldet dann das Problem).
+function scoreOre(u,dH,refs){
+  const dR=refs.length?distField(refs.flatMap(dockSpots)):null;
   const busy=entities.filter(h=>h!==u&&h.kind==='u'&&h.type==='harvester'&&h.owner===u.owner&&h.target).map(h=>h.target);
   const N=MW*MH;
   let best=null,bs=Infinity;
   for(let k=0;k<N;k++){
     const i=u.owner===1?N-1-k:k;
     if(!(ore[i]>0)||dH[i]===Infinity) continue;
-    const x=i%MW;
-    const y=(i/MW)|0;
     const back=dR?dR[i]:0;
     if(back===Infinity) continue;
+    const x=i%MW;
+    const y=(i/MW)|0;
     let crowd=0;
     for(const [bx,by] of busy) if(Math.abs(bx-x)<=1&&Math.abs(by-y)<=1) crowd++;
     const sc=dH[i]+2*back+8*crowd;
@@ -771,22 +844,36 @@ function bestOre(u){
   }
   return best;
 }
-// Raffinerie: die vom Spieler gewählte, sonst die mit der kürzesten Fahrstrecke; ohne erreichbare die nächstgelegene
-function nearestRefinery(u){
-  if(refOk(u,u.homeRef)) return u.homeRef;
+// Raffinerie und Andockfeld für die Rückfahrt: die bevorzugte, solange sie erreichbar ist, sonst die mit der
+// kürzesten Fahrstrecke. Ohne erreichbare die nächstgelegene (die Rückfahrt meidet sie dann nach drei Versuchen).
+function pickRefinery(u){
   const refs=buildingsOf('refinery',u.owner).filter(r=>refOk(u,r));
-  if(refs.length<2) return refs[0]||null;
+  if(!refs.length) return null;
   const dH=distField([tileOf(u)]);
+  // Entladeauftrag: genau diese Raffinerie; ist sie unerreichbar, bricht die Rückfahrt den Auftrag mit Hinweis ab
+  const o=orderOf(u);
+  if(o&&o.k==='dock'&&refs.includes(o.t)){
+    const s=refDock(o.t,dH);
+    return {r:o.t,at:s?[s[0],s[1]]:dockTile(o.t)};
+  }
+  if(refs.includes(u.homeRef)){
+    const s=refDock(u.homeRef,dH);
+    if(s) return {r:u.homeRef,at:[s[0],s[1]]};
+  }
   let best=null,bd=Infinity;
   for(const r of refs){
-    const [x,y]=dockTile(r);
-    const d=dH[y*MW+x]!==Infinity?dH[y*MW+x]:1e6+distTo(u,r);
+    const s=refDock(r,dH);
+    const d=s?s[2]:1e6+distTo(u,r);
     if(d<bd){
       bd=d;
-      best=r;
+      best={r,at:s?[s[0],s[1]]:dockTile(r)};
     }
   }
   return best;
+}
+function nearestRefinery(u){
+  const p=pickRefinery(u);
+  return p?p.r:null;
 }
 // Abbau- und Entladeauftrag enden in der Sammellogik selbst (voll beladen bzw. leer)
 function harvDone(u,k){
@@ -811,7 +898,7 @@ function harvesterAI(u,dt){
     }
     u.target=[t[0],t[1]]; moveTo(u,t[0],t[1]); u.state='toOre';
     // Hinweis nach Fahrstrecke (Felder) zur Raffinerie
-    if(u.owner===0&&!AIS[0]&&!u.manualOre){ const r=nearestRefinery(u); const far=r?(t[2]!==undefined&&t[2]!==Infinity?t[2]:Math.round(Math.hypot(t[0]-(r.tx+r.w/2),t[1]-(r.ty+r.h/2)))):0;
+    if(u.owner===0&&!AIS[0]&&!u.manualOre){ const r=nearestRefinery(u); const far=r?(t[2]!==undefined&&t[2]!==Infinity?Math.round(t[2]):Math.round(Math.hypot(t[0]-(r.tx+r.w/2),t[1]-(r.ty+r.h/2)))):0;
       if(r&&far>=13&&gameTime-(r.oreWarn||-999)>90){ r.oreWarn=gameTime;
         // Erschöpfung nur melden, wenn im Umkreis von 12 Feldern um die Raffinerie wirklich kein Erz mehr liegt
         let near=false; const cx0=r.tx+r.w/2, cy0=r.ty+r.h/2; for(let y=Math.max(0,Math.floor(cy0-12));y<=Math.min(MH-1,cy0+12)&&!near;y++)for(let x=Math.max(0,Math.floor(cx0-12));x<=Math.min(MW-1,cx0+12);x++) if(ore[y*MW+x]>0&&Math.hypot(x-cx0,y-cy0)<=12){ near=true; break; }
@@ -819,8 +906,12 @@ function harvesterAI(u,dt){
   }
   if(u.state==='toOre'&&!u.path.length){
     const [tx,ty]=tileOf(u); let found=null;
+    // zugewiesenes Feld zuerst, erst danach ein benachbartes (Ziel wird dann umgestellt)
+    const tg=u.target;
+    if(tg&&ore[tg[1]*MW+tg[0]]>0&&Math.abs(tg[0]-tx)<=1&&Math.abs(tg[1]-ty)<=1) found=tg[1]*MW+tg[0];
     for(let dy=-1;dy<=1&&found===null;dy++)for(let dx=-1;dx<=1;dx++){const i=(ty+dy)*MW+tx+dx; if(ore[i]>0){found=i;break;}}
     if(found===null){ u.target=null; u.state='seek'; return; }
+    u.target=[found%MW,(found/MW)|0];
     u.mineIdx=found; u.state='mining'; u.timer=0;
   }
   if(u.state==='mining'){
@@ -832,10 +923,17 @@ function harvesterAI(u,dt){
     }
     else if(ore[u.mineIdx]<=0){ u.target=null; u.state='seek'; }
   }
-  if(u.state==='return'){ const r=nearestRefinery(u); if(!r){u.state='wait';return;} u.dock=r; u.path=pathFor(u,...dockTile(r)); u.state='toRef'; }
+  if(u.state==='return'){
+    const pr=pickRefinery(u);
+    if(!pr){u.state='wait';return;}
+    u.dock=pr.r;
+    u.dockAt=pr.at;
+    u.path=pathFor(u,...u.dockAt);
+    u.state='toRef';
+  }
   if(u.state==='toRef'&&!u.path.length){ if(!u.dock||u.dock.dead||u.dock.owner!==u.owner){u.state='return';return;}
     if(distTo(u,u.dock)<=1.5*T){ u.state='unload'; u.refTries=0; u.timer=0; }
-    else if((u.refTries=(u.refTries||0)+1)<=3){ u.path=pathFor(u,...dockTile(u.dock)); }
+    else if((u.refTries=(u.refTries||0)+1)<=3){ u.path=pathFor(u,...(u.dockAt||dockTile(u.dock))); }
     else {
       // 30 s meiden, Alternative suchen; ein Entladeauftrag an diese Raffinerie endet
       (u.badRef=u.badRef||{})[u.dock.id]=gameTime+30;
@@ -909,7 +1007,7 @@ function econStats(o){
   const e=econ[o];
   const sum=a=>a.reduce((x,v)=>x+(v||0),0);
   // bis die erste Minute vergangen ist, zählt nur die tatsächlich erfasste Zeit
-  const span=Math.max(1,Math.min(ECON_WIN,gameTime-e.start));
+  const span=Math.max(1,Math.min(ECON_WIN,tick/SIM_HZ-e.start));
   const inc=Math.round(sum(e.inc)/span*60);
   const out=Math.round(sum(e.out)/span*60);
   const ps=e.prod.filter(v=>v!==null);
@@ -1044,6 +1142,12 @@ function startOrder(u,o){
     return;
   }
   if(o.k==='harvest'){
+    // voll beladen: nichts abzubauen, gleich weiter zum nächsten Auftrag (ohne weiteren zur Raffinerie)
+    if(u.cargo>=UNITS.harvester.cap){
+      u.state='return';
+      finishOrder(u);
+      return;
+    }
     u.target=[o.x,o.y];
     u.manualOre=true;
     u.state='seek';
@@ -2735,7 +2839,7 @@ function applyState(st){
   simSeed=typeof st.simSeed==='number'?st.simSeed:1; fogT=typeof st.fogT==='number'?st.fogT:0; // ältere Spielstände: feste Standardwerte
   // Wirtschaftsfenster: ältere oder unvollständige Spielstände beginnen mit leerem Fenster
   const ecoOk=e=>e&&typeof e.sec==='number'&&typeof e.start==='number'&&['inc','out','prod','harv'].every(k=>Array.isArray(e[k])&&e[k].length===ECON_WIN);
-  econ.forEach((e,i)=>Object.assign(e,Array.isArray(st.econ)&&ecoOk(st.econ[i])?JSON.parse(JSON.stringify(st.econ[i])):Object.assign(newEcon(),{start:gameTime})));
+  econ.forEach((e,i)=>Object.assign(e,Array.isArray(st.econ)&&ecoOk(st.econ[i])?JSON.parse(JSON.stringify(st.econ[i])):Object.assign(newEcon(),{start:tick/SIM_HZ})));
   damage.lastUnitAlarm=st.lastUnitAlarm??undefined; harvesterAI.noOre=st.noOre??undefined; gridCache[0]={}; gridCache[1]={};
   terrainC=null; cam.x=st.cam.x; cam.y=st.cam.y;
   started=true; document.getElementById('menu').style.display='none'; document.getElementById('end').style.display='none';
@@ -2847,7 +2951,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
