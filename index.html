@@ -147,7 +147,7 @@ const TEAM=['#3b8fd9','#d9473b'], TEAM_D=['#1f4f7a','#7a2820'];
 const BUILDINGS={
   hq:      {name:'Kommandozentrale',w:3,h:3,cost:0,   time:0, power:+20,hp:1500,sight:8},
   power:   {name:'Kraftwerk',       w:2,h:2,cost:300, time:6, power:+60,hp:600, sight:4},
-  refinery:{name:'Raffinerie',      w:3,h:2,cost:1000,time:12,power:-30,hp:900, sight:5,req:['power']},
+  refinery:{name:'Raffinerie',      w:3,h:2,cost:1300,time:12,power:-30,hp:900, sight:5,req:['power'],value:500}, // Preis inkl. Sammler, Gebäudewert 500
   barracks:{name:'Kaserne',         w:2,h:2,cost:400, time:8, power:-20,hp:600, sight:5,req:['power']},
   factory: {name:'Waffenfabrik',    w:3,h:3,cost:1500,time:15,power:-40,hp:1100,sight:5,req:['refinery']},
   silo:    {name:'Erzsilo',         w:1,h:1,cost:150, time:4, power:-5, hp:300, sight:3,req:['refinery']},
@@ -178,6 +178,8 @@ const FACTIONS={
     brief:'Kommandant, der Funkenschwarm kämpft nicht fair – er kämpft schnell. Treffen Sie die Sammler des Feindes, bevor er Sie kommen sieht, und seien Sie verschwunden, ehe seine Panzer wenden.'},
 };
 const FACTION=['pakt','schwarm']; let NO_TB=false;
+// Gebäudewert für Verkauf und Reparatur (bei der Raffinerie ohne den mitgelieferten Sammler)
+const bldValue=t=>BUILDINGS[t].value??(BUILDINGS[t].cost||1500);
 const queueOf=k=>BUILDINGS[k]?'building':UNITS[k].from==='barracks'?'infantry':'vehicle';
 const facOK=(k,o)=>!UNITS[k]||!UNITS[k].faction||UNITS[k].faction===FACTION[o];
 
@@ -742,6 +744,8 @@ function placeReason(type,tx,ty,o){
   if(!entities.some(e=>e.kind==='b'&&e.owner===o&&tx<e.tx+e.w+5&&tx+d.w>e.tx-5&&ty<e.ty+e.h+5&&ty+d.h>e.ty-5)) return 'Zu weit von eigenen Gebäuden entfernt (max. 5 Felder)';
   return null;
 }
+// Verkauf bringt den halben Gebäudewert (Raffinerie: 250, der mitgelieferte Sammler ist nicht enthalten)
+function sellBuilding(b){ credits[b.owner]+=Math.floor(bldValue(b.type)/2); removeEntity(b); if(b.owner===0){ flash('Gebäude verkauft'); sfx('place'); } checkEnd(); }
 function canPlace(type,tx,ty,o){ return !placeReason(type,tx,ty,o); }
 function placeBuilding(type,tx,ty,o){
   const q=prod[o].building; if(!q[0]||q[0].type!==type||!q[0].ready) return false;
@@ -767,7 +771,7 @@ function updateRepair(dt){
     if(e.kind==='b'){
       if(!e.repairing) continue;
       if(e.lastHit!==undefined&&gameTime-e.lastHit<2) continue; // unter Beschuss pausiert die Reparatur
-      const heal=Math.min(e.max*REP.bldRate*dt,e.max-e.hp), base=BUILDINGS[e.type].cost||1500, cost=heal/e.max*base*REP.bldCost;
+      const heal=Math.min(e.max*REP.bldRate*dt,e.max-e.hp), base=bldValue(e.type), cost=heal/e.max*base*REP.bldCost;
       if(payRepair(e.owner,cost)){ e.hp+=heal; e.fixing=true; } continue;
     }
     if(e.lastHit!==undefined&&gameTime-e.lastHit<REP.combatLock) continue;
@@ -1552,7 +1556,7 @@ function drawMini(){
 const bldDiv=document.getElementById('bld'), untDiv=document.getElementById('unt'), btns={};
 const DESC={
   power:'Liefert Energie. Beschädigt liefert es weniger. Liegt die Energie unter dem Bedarf: langsamere Produktion, Türme und Radar fallen aus.',
-  refinery:'Verarbeitet Erz zu Credits und <b>liefert einen Sammler mit</b>. Sammler werden beim Entladen repariert. Erhöht das Lager um 2000.',
+  refinery:'Verarbeitet Erz zu Credits und <b>liefert einen Sammler mit</b> (im Preis enthalten). Sammler werden beim Entladen repariert. Erhöht das Lager um 2000. Verkauf bringt 250.',
   barracks:'Bildet Infanterie aus. Jede weitere Kaserne: +50 % Ausbildungstempo (bis 4). Heilt Infanterie in der Nähe.',
   factory:'Baut Fahrzeuge. Jede weitere Fabrik: +50 % Tempo (bis 4). Repariert Fahrzeuge in der Nähe (Rechtsklick darauf = Wartung).',
   silo:'Erweitert das Credit-Lager um 1500. Nötig, wenn „Lager voll“ gemeldet wird.',
@@ -1653,7 +1657,7 @@ addEventListener('keydown',e=>{ if(e.code==='KeyP'||e.code==='Pause'){ setPause(
   if(e.code==='KeyH'){ doStop(); }
   if(e.code==='KeyG'){ doHold(); }
   if(e.code==='Escape') cmdMode=null;
-  if(e.code==='Delete'){ for(const s of selected) if(s.kind==='b'&&s.owner===0&&s.type!=='hq'){ credits[0]+=Math.floor(BUILDINGS[s.type].cost/2); removeEntity(s); flash('Gebäude verkauft'); sfx('place'); checkEnd(); } }
+  if(e.code==='Delete'){ for(const s of selected) if(s.kind==='b'&&s.owner===0&&s.type!=='hq') sellBuilding(s); }
   const m=e.code.match(/^Digit([1-9])$/);
   if(m){ if(e.ctrlKey){ groups[m[1]]=selected.filter(s=>s.kind==='u'); e.preventDefault(); } else if(groups[m[1]]) selected=groups[m[1]].filter(s=>!s.dead); }
 });
@@ -1903,7 +1907,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt)=>{ if(kind==='attack'){ u.attack=tgt; u.ordered=true; u.forced=false; } },explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService:(us,b)=>typeof issueService==='function'?issueService(us,b):null,serviceUnits,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},ore,explored,vis,get time(){return gameTime;}};
+window.__game={cam,credits,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt)=>{ if(kind==='attack'){ u.attack=tgt; u.ordered=true; u.forced=false; } },explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService:(us,b)=>typeof issueService==='function'?issueService(us,b):null,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
