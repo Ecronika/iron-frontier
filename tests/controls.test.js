@@ -317,3 +317,19 @@ test('Wartung: vollständig unerreichbare Fabrik blockiert die Warteschlange nic
   assert.strictEqual(r.left,0,'Warteschlange hängt an der unerreichbaren Wartung'); assert.deepStrictEqual(r.at,r.goal);
   assert.deepStrictEqual(errs,[]); await p.close();
 });
+
+test('Wartung: nur die Oberseite der Fabrik ist erreichbar, die übrigen Felder liegen in einem abgetrennten Bereich – trotzdem Reparatur',async()=>{
+  const {p,errs}=await game();
+  const r=await run(p,F=>{const {G,T,tx,ty}=F; G.credits[0]=5000;
+    const fac=G.addBuilding('factory',tx,ty,0), W=(x,y)=>{ if(G.occAt(x,y)<0) G.terrain[y*80+x]=2; };
+    // Wasserring im Abstand 2, oben offen; obere Ecken sperren: Seiten und Unterseite (11 Felder) bilden einen abgetrennten Bereich
+    for(let y=ty-2;y<=ty+4;y++) for(let x=tx-2;x<=tx+4;x++) if(Math.max(Math.abs(x-(tx+1)),Math.abs(y-(ty+1)))===3&&!(y===ty-2&&x>=tx&&x<=tx+2)) W(x,y);
+    W(tx-1,ty-1); W(tx+3,ty-1);
+    const u=G.addUnit('tank',(tx+1)*T+16,(ty-4)*T+16,0); u.hp=u.max*0.2;
+    G.issueService([u],fac,false); G.issueMove([u],tx+1,ty-6,true);
+    let hpAtMove=null; for(let i=0;i<60*G.SIM_HZ&&u.orders.length;i++){ G.step(1/G.SIM_HZ); if(hpAtMove===null&&(G.orderOf(u)||{}).k==='move') hpAtMove=u.hp/u.max; }
+    return {hpAtMove,left:u.orders.length};});
+  assert.ok(r.hpAtMove>=0.999,'Wartungsplatz an der Oberseite übersehen: '+r.hpAtMove);
+  assert.strictEqual(r.left,0);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});

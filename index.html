@@ -849,7 +849,7 @@ function startOrder(u,o){
   moveTo(u,o.x,o.y);
 }
 // Wartungsplatz: begehbares Feld direkt am Gebäude (innerhalb der Reparaturzone), das die Einheit tatsächlich erreicht.
-// Bevorzugt das Feld, das (px,py) am nächsten liegt; geprüft werden höchstens 8 Kandidaten.
+// Bevorzugt das Feld, das (px,py) am nächsten liegt; geprüft werden alle angrenzenden Felder (Fabrik: höchstens 16).
 function serviceSpot(u,b,px,py,bad){
   const cands=[];
   for(let y=b.ty-1;y<=b.ty+b.h;y++) for(let x=b.tx-1;x<=b.tx+b.w;x++){
@@ -858,7 +858,7 @@ function serviceSpot(u,b,px,py,bad){
   }
   cands.sort((a,c)=>a[2]-c[2]);
   const [hx,hy]=tileOf(u);
-  for(const [x,y] of cands.slice(0,8)){
+  for(const [x,y] of cands){
     if(x===hx&&y===hy) return [x,y];
     const p=pathFor(u,x,y);
     const end=p[p.length-1];
