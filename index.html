@@ -1078,7 +1078,7 @@ var update=function(dt){
     f.life-=dt;
     if(f.t==='proj'){ const dx=f.x2-f.x,dy=f.y2-f.y,d=Math.hypot(dx,dy),s=f.spd*dt;
       if(f.kind==='rocket'&&Math.random()<0.6) effects.push({t:'smoke',x:f.x,y:f.y,life:0.5,max:0.5});
-      if(d<=s){ f.life=0; addScorch(f.x2,f.y2,5); effects.push({t:'pspark',x:f.x2,y:f.y2,life:0.25,max:0.25,size:26},{t:'kexp',x:f.x2,y:f.y2,life:0.35,max:0.35,size:f.kind==='shell'?40:22,set:'explosion'},{t:'boom',x:f.x2,y:f.y2,life:0.3,max:0.3,r:f.kind==='rocket'?12:14},{t:'smoke',x:f.x2,y:f.y2,life:1,max:1,r:4,grow:8,rise:12}); if(f.kind==='shell'){ if(!f.src.dead) splash(f.src,f.x2,f.y2,f.dmg,UNITS.artillery.splash); shake=Math.min(8,shake+(onScreen({x:f.x2,y:f.y2})?2:0)); } else if(!f.tgt.dead) damage(f.src,f.tgt,f.dmg); }
+      if(d<=s){ f.life=0; addScorch(f.x2,f.y2,5); effects.push({t:'pspark',x:f.x2,y:f.y2,life:0.25,max:0.25,size:26},{t:'kexp',x:f.x2,y:f.y2,life:0.35,max:0.35,size:f.kind==='shell'?40:22,set:'explosion'},{t:'boom',x:f.x2,y:f.y2,life:0.3,max:0.3,r:f.kind==='rocket'?12:14},{t:'smoke',x:f.x2,y:f.y2,life:1,max:1,r:4,grow:8,rise:12}); if(f.kind==='shell'){ splash(f.src,f.x2,f.y2,f.dmg,UNITS.artillery.splash); shake=Math.min(8,shake+(onScreen({x:f.x2,y:f.y2})?2:0)); } else if(!f.tgt.dead) damage(f.src,f.tgt,f.dmg); }
       else { f.x+=dx/d*s; f.y+=dy/d*s; } }
     if(f.t==='spark'){ f.x+=f.vx*dt; f.y+=f.vy*dt; }
   }
@@ -1733,17 +1733,20 @@ const SAVE_VER=1, SAVE_KEYS={quick:'ironfrontier.save.quick',auto:'ironfrontier.
 const isEnt0=0; const isEnt=v=>v&&typeof v==='object'&&typeof v.id==='number'&&(v.kind==='u'||v.kind==='b');
 function packObj(o){ const r={}; for(const k in o){ const v=o[k]; if(typeof v==='function') continue; r[k]=isEnt(v)?{__id:v.id}:v; } return r; }
 const bits=a=>Array.from(a).join(''), unbits=(str,a)=>{ for(let i=0;i<a.length;i++) a[i]=str.charCodeAt(i)-48; };
+const projRef=e=>({id:e.id,kind:e.kind,type:e.type,owner:e.owner,x:e.x,y:e.y});
 function serialize(){
   return {ver:SAVE_VER,saved:Date.now(),faction:[...FACTION],mapId,difficulty,gameTime,tick,nextId,cam:{x:cam.x,y:cam.y},objStep,TUTORIAL,lastAlarm,
     credits:[...credits],ECO:[...ECO],BUILD:[...BUILD],PRIO:PRIO.map(p=>[...p]),stats:JSON.parse(JSON.stringify(stats)),spawnRR:[...spawnRR],
     terrain:Array.from(terrain),ore:Array.from(ore),explored:bits(explored),exploredAI:bits(exploredAI),
     entities:entities.map(packObj),prod:JSON.parse(JSON.stringify(prod)),
     groups:Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v.filter(e=>!e.dead).map(e=>e.id)])),
-    proj:effects.filter(f=>f.t==='proj'&&!f.src.dead&&!f.tgt.dead).map(f=>({kind:f.kind,x:f.x,y:f.y,x2:f.x2,y2:f.y2,sx:f.sx,sy:f.sy,life:f.life,max:f.max,spd:f.spd,dmg:f.dmg,src:f.src.id,tgt:f.tgt.id})),
+    // alle Geschosse im Flug, auch wenn Schütze oder Ziel schon zerstört sind (Kurzform des Objekts für die Trefferlogik)
+    proj:effects.filter(f=>f.t==='proj').map(f=>({kind:f.kind,x:f.x,y:f.y,x2:f.x2,y2:f.y2,sx:f.sx,sy:f.sy,life:f.life,max:f.max,spd:f.spd,dmg:f.dmg,src:projRef(f.src),tgt:projRef(f.tgt)})),
+    simSeed,fogT,vis:bits(vis),visAI:bits(visAI),lastUnitAlarm:damage.lastUnitAlarm??null,noOre:harvesterAI.noOre??null,
     log:eventLog.slice(-40),pings:pings.filter(p=>gameTime-p.t<6),lastAlert,tut:Object.assign({},TUT),
     revealed:!!updateFog.revealed,maxEB:updateFog.maxEB||0,lastSight:updateFog.lastSight||-99,
     ais:AIS.map(ai=>ai&&{o:ai.o,cfgKey:Object.keys(DIFFS).find(k=>DIFFS[k]===ai.cfg)||'normal',cfg:ai.cfg,timer:ai.timer,wave:ai.wave,lastAttack:ai.lastAttack,orders:ai.orders,alertT:ai.alertT,waves:ai.waves,
-      scout:ai.scout&&!ai.scout.dead?ai.scout.id:null,scoutLost:ai.scoutLost,probed:!!ai.probed,lastWave:ai.lastWave||0,
+      scout:ai.scout&&!ai.scout.dead?ai.scout.id:null,scoutLost:ai.scoutLost,probed:!!ai.probed,lastWave:ai.lastWave||0,lastRaid:ai.lastRaid??null,
       intel:[...ai.intel.values()].map(r=>({id:r.id,type:r.type,kind:r.kind,x:r.x,y:r.y,t:r.t})) }) };
 }
 // Vollständige Prüfung VOR jeder Übernahme – eine fehlerhafte Datei darf die laufende Partie nicht verändern
@@ -1755,6 +1758,7 @@ function validateSave(st){
   for(const k of ['gameTime','tick','nextId']) if(typeof st[k]!=='number'||!isFinite(st[k])||st[k]<0) fail('ungültiger Wert: '+k);
   if(!Array.isArray(st.terrain)||st.terrain.length!==N||st.terrain.some(v=>v!==0&&v!==1&&v!==2&&v!==3)) fail('Gelände beschädigt');
   if(!Array.isArray(st.ore)||st.ore.length!==N||st.ore.some(v=>typeof v!=='number'||v<0)) fail('Erzdaten beschädigt');
+  for(const k of ['vis','visAI']) if(st[k]!==undefined&&(typeof st[k]!=='string'||st[k].length!==N||/[^01]/.test(st[k]))) fail('Sichtdaten beschädigt');
   for(const k of ['explored','exploredAI']) if(typeof st[k]!=='string'||st[k].length!==N||/[^01]/.test(st[k])) fail('Erkundungsdaten beschädigt');
   if(!Array.isArray(st.entities)) fail('Einheitenliste fehlt');
   const ids=new Set();
@@ -1791,6 +1795,7 @@ function applyState(st){
   for(const k in groups) delete groups[k]; for(const k in st.groups) groups[k]=st.groups[k].map(id=>byId.get(id)).filter(Boolean);
   for(let i=0;i<2;i++){ const a=st.ais[i]; if(!a){ AIS[i]=null; continue; }
     const ai=makeAI(a.o,DIFFS[a.cfgKey]); Object.assign(ai,{timer:a.timer,wave:a.wave,lastAttack:a.lastAttack,orders:a.orders,alertT:a.alertT,waves:a.waves,scoutLost:a.scoutLost,probed:a.probed,lastWave:a.lastWave});
+    if(a.lastRaid!=null) ai.lastRaid=a.lastRaid;
     ai.scout=a.scout!=null?byId.get(a.scout)||null:null;
     for(const r of a.intel) ai.intel.set(r.id,Object.assign({},r,{ent:byId.get(r.id)||{id:r.id,dead:true,kind:r.kind}}));
     AIS[i]=ai; }
@@ -1799,11 +1804,16 @@ function applyState(st){
   eventLog.length=0; (st.log||[]).forEach(e=>eventLog.push(e)); pings.length=0; (st.pings||[]).forEach(p=>pings.push(p)); lastAlert=st.lastAlert||null;
   for(const k in TUT) delete TUT[k]; Object.assign(TUT,st.tut||{}); renderLog();
   selected=[]; placing=null; cmdMode=null; gameOver=false;
-  effects=(st.proj||[]).map(f=>Object.assign({},f,{t:'proj',src:byId.get(f.src),tgt:byId.get(f.tgt)})).filter(f=>f.src&&f.tgt); gridCache[0]={}; gridCache[1]={};
+  // Geschoss-Verweise: lebende Objekte direkt, zerstörte als Kurzform (ältere Spielstände speichern nur die ID)
+  const pref=v=>typeof v==='number'?byId.get(v):v&&(byId.get(v.id)||Object.assign({dead:true},v));
+  effects=(st.proj||[]).map(f=>Object.assign({},f,{t:'proj',src:pref(f.src),tgt:pref(f.tgt)})).filter(f=>f.src&&f.tgt);
+  if(typeof st.simSeed==='number') simSeed=st.simSeed; if(typeof st.fogT==='number') fogT=st.fogT;
+  damage.lastUnitAlarm=st.lastUnitAlarm??undefined; harvesterAI.noOre=st.noOre??undefined; gridCache[0]={}; gridCache[1]={};
   terrainC=null; cam.x=st.cam.x; cam.y=st.cam.y;
   started=true; document.getElementById('menu').style.display='none'; document.getElementById('end').style.display='none';
   // nur aktuelle Sicht berechnen; gespeicherten Erkundungsstand & KI-Gedächtnis unverändert lassen
-  computeVis(0); computeVis(1); unbits(st.explored,explored); unbits(st.exploredAI,exploredAI); updateFogTex();
+  if(st.vis&&st.visAI){ unbits(st.vis,vis); unbits(st.visAI,visAI); } else { computeVis(0); computeVis(1); }
+  unbits(st.explored,explored); unbits(st.exploredAI,exploredAI); updateFogTex();
   document.getElementById('tutopt').checked=TUTORIAL; updateUI(); updateObjectives();
 }
 function storageGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
