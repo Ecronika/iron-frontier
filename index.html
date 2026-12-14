@@ -121,7 +121,7 @@
 <div id="eco"></div>
 <div id="log"></div>
 <div id="tip"></div>
-<div id="menu"><h1>IRON FRONTIER</h1><button id="cont" class="cont" style="display:none"></button><button id="mimp" class="mimp">⬆ Spielstand aus Datei laden</button><div id="maps"></div><p id="mapdesc"></p><div id="facs"></div><p>Schwierigkeitsgrad wählen</p>
+<div id="menu"><h1>IRON FRONTIER</h1><button id="cont" class="cont" style="display:none"></button><button id="mimp" class="mimp">⬆ Spielstand aus Datei laden</button><div id="maps"></div><p id="mapdesc"></p><div id="facs"></div><label class="mopt">Spielweise der KI <select id="stylesel"></select></label><p>Schwierigkeitsgrad wählen</p>
   <button data-d="easy"><b>Leicht</b><small>Langsame KI, kleine späte Angriffe, schwächere Wirtschaft</small></button>
   <button data-d="normal"><b>Normal</b><small>Faire KI mit gleicher Wirtschaft, regelmäßige Angriffswellen</small></button>
   <button data-d="hard"><b>Schwer</b><small>Schnellere, aggressive KI mit Wirtschaftsbonus, zielt auf Sammler und zieht sich taktisch zurück</small></button>
@@ -173,9 +173,9 @@ const UNITS={
   rocket:   {name:'Raketentrupp',cost:300,time:6, hp:90, speed:1.0,from:'barracks',r:5, sight:6,dmg:45,range:5,rof:2.2,weapon:'rocket',inf:true},
   engineer: {name:'Ingenieur',  cost:500, time:8, hp:80, speed:1.0,from:'barracks',r:5, sight:5,inf:true,engineer:true},
   tank:     {name:'Kampfpanzer',cost:900, time:11,hp:580,speed:1.45,from:'factory',r:10,sight:7,dmg:44,range:5,rof:1.6,weapon:'cannon',faction:'pakt'},
-  ltank:    {name:'Leichter Panzer',cost:650,time:8,hp:400,speed:2.0,from:'factory',r:9,sight:7,dmg:34,range:5,rof:1.35,weapon:'cannon',faction:'schwarm'},
+  ltank:    {name:'Leichter Panzer',cost:650,time:8,hp:480,speed:2.0,from:'factory',r:9,sight:7,dmg:38,range:5,rof:1.35,weapon:'cannon',faction:'schwarm'},
   artillery:{name:'Haubitze',   cost:900, time:14,hp:220,speed:0.9,from:'factory', r:10,sight:5,dmg:60,range:9,minRange:3,rof:4.2,weapon:'shell',splash:1.3,tech:true,faction:'pakt'},
-  raider:   {name:'Raider',     cost:450, time:7, hp:240,speed:2.7,from:'factory', r:9, sight:7,dmg:12,range:4,rof:0.35,weapon:'mg',tech:true,faction:'schwarm'},
+  raider:   {name:'Raider',     cost:450, time:7, hp:320,speed:2.7,from:'factory', r:9, sight:7,dmg:16,range:5,rof:0.35,weapon:'mg',tech:true,faction:'schwarm'},
 };
 // Schadensmodifikatoren [Waffe][Zieltyp]
 const MOD={rifle:{inf:1,veh:0.25,lveh:0.6,bld:0.3},rocket:{inf:0.35,veh:1.3,lveh:1.1,bld:1.5},cannon:{inf:0.95,veh:1,lveh:1,bld:0.9},shell:{inf:1.1,veh:0.85,lveh:0.85,bld:1.0},mg:{inf:1.3,veh:0.35,lveh:0.6,bld:0.2}};
@@ -396,7 +396,11 @@ const passable=(x,y)=>walk(x,y)&&occ[y*MW+x]<0;
 
 // ===================== Zustand =====================
 const credits=[5000,5000];
-const stats=[0,1].map(()=>({built:0,lost:0,kills:0,harvested:0,bKilled:0,bLost:0,infBuilt:0}));
+// income: Einnahmen nach Quelle (erz, verkauf, erstattung, bonus). Wirtschaftsausfall = Wirtschaft erschöpft oder zusammengebrochen
+// (keine nutzbare Erzversorgung; Verkäufe, Erstattungen und KI-Bonus zählen nicht), gemessen alle 10 s:
+// econCollapse: erster Ausfall · econEnd: Beginn der aktuellen, ununterbrochenen Ausfallphase (null, solange die Wirtschaft läuft)
+const newStats=()=>({built:0,lost:0,kills:0,harvested:0,bKilled:0,bLost:0,infBuilt:0,income:{erz:0,verkauf:0,erstattung:0,bonus:0},econCollapse:null,econEnd:null});
+const stats=[0,1].map(newStats);
 const TUT={}; // Praxis-Fortschritt im Lernmodus (bewegt, Vorrang gesetzt, Angriffsmarsch)
 let tick=0, entities=[], nextId=1, selected=[], placing=null, cam={x:0,y:0}, effects=[], gameOver=false, gameTime=0;
 // ===================== Wirtschaftsübersicht =====================
@@ -422,8 +426,9 @@ function econRoll(o){
   }
   return e.sec%ECON_WIN;
 }
-function earn(o,a){
+function earn(o,a,src){
   credits[o]+=a;
+  if(src) stats[o].income[src]+=a;
   econ[o].inc[econRoll(o)]+=a;
 }
 function spend(o,a){
@@ -974,7 +979,7 @@ function harvesterAI(u,dt){
     }
     const room=storageCap(u.owner)-credits[u.owner];
     if(room<=0){ if(u.owner===0) flash('Lager voll – baue Erzsilos!'); u.timer=-1; return; }
-    const a=Math.min(50,u.cargo,room); u.cargo-=a; earn(u.owner,a*ECO[u.owner]); STALL.ore[u.owner]=gameTime; stats[u.owner].harvested+=a*ECO[u.owner];
+    const a=Math.min(50,u.cargo,room); u.cargo-=a; earn(u.owner,a*ECO[u.owner],'erz'); STALL.ore[u.owner]=gameTime; stats[u.owner].harvested+=a*ECO[u.owner];
     if(u.cargo<=0){
       u.state='seek';
       if(u.owner===0&&onScreen(u)) sfx('money');
@@ -1059,7 +1064,7 @@ function enqueue(k,o){
   q.push({type:k,paid:0,progress:0,ready:false}); return true;
 }
 function dequeue(k,o){ // letzten Auftrag dieses Typs entfernen
-  const q=prod[o][queueOf(k)]; for(let i=q.length-1;i>=0;i--) if(q[i].type===k){ earn(o,q[i].paid); q.splice(i,1); if(placing===k&&!q.some(x=>x.ready)) placing=null; return true; } return false;
+  const q=prod[o][queueOf(k)]; for(let i=q.length-1;i>=0;i--) if(q[i].type===k){ earn(o,q[i].paid,'erstattung'); q.splice(i,1); if(placing===k&&!q.some(x=>x.ready)) placing=null; return true; } return false;
 }
 // Zustände je Auftrag: wait (Warteschlange), run, credits, power, ready, blocked, nobld
 const STATUS={wait:'In Warteschlange',run:'In Produktion',credits:'Wartet auf Credits',power:'Verlangsamt: Energiemangel',ready:'Fertig – zum Platzieren anklicken',blocked:'Ausgang blockiert',nobld:'Produktionsgebäude fehlt'};
@@ -1265,8 +1270,8 @@ function routes(o){
     r.cost=r.build.length&&!hq?Infinity:r.build.reduce((s,k)=>s+BUILDINGS[k].cost,0)+(r.unit?UNITS[r.unit].cost:0);
     // davon schon in angefangene Aufträge des Wegs gezahlt (ein halb bezahlter Sammler ist näher als eine neue Raffinerie)
     r.left=r.cost-queued.filter(i=>r.build.includes(i.type)||i.type===r.unit).reduce((s,i)=>s+i.paid,0);
-    // Ernte lohnt nur, wenn das erreichbare Erz die noch offenen Kosten wieder einbringt (sonst nur Gebäude verkauft)
-    if(r.goal==='harvest'&&r.left>oreVal) r.cost=r.left=Infinity;
+    // Ernte lohnt nur, wenn der Erlös des erreichbaren Erzes (mit Wirtschaftsfaktor der Seite) die offenen Kosten einbringt (K14)
+    if(r.goal==='harvest'&&!affordable(oreVal*ECO[o],r.left)) r.cost=r.left=Infinity;
     r.sell=sellable(o,r.keep);
     r.budget=credits[o]+paidIn(o)+r.sell.reduce((s,b)=>s+sellValue(b),0);
   }
@@ -1773,7 +1778,7 @@ function placeReason(type,tx,ty,o){
   return null;
 }
 // Verkauf bringt den halben Gebäudewert (Raffinerie: 250, der mitgelieferte Sammler ist nicht enthalten)
-function sellBuilding(b){ earn(b.owner,Math.floor(bldValue(b.type)/2)); removeEntity(b); if(b.owner===0){ flash('Gebäude verkauft'); sfx('place'); } checkEnd(); }
+function sellBuilding(b){ earn(b.owner,Math.floor(bldValue(b.type)/2),'verkauf'); removeEntity(b); if(b.owner===0){ flash('Gebäude verkauft'); sfx('place'); } checkEnd(); }
 function canPlace(type,tx,ty,o){ return !placeReason(type,tx,ty,o); }
 function placeBuilding(type,tx,ty,o){
   const q=prod[o].building; if(!q[0]||q[0].type!==type||!q[0].ready) return false;
@@ -1903,14 +1908,27 @@ const DIFFS={
   hard:  {name:'Schwer', eco:1.1, build:1.1, startCredits:6000,firstAttack:390,interval:100,wave:8, waveGrow:3,waveCap:24,reserve:300, trickle:1,harvPerRef:1.5,turrets:4,tankShare:0.45,focus:true, retreat:true, startArmy:['rifle','rifle','rifle','rocket','tank'],extraProd:2,powerMargin:40,ecoFirst:true,repair:true,targeting:'smart',special:0.4,scoutAt:60,scoutEvery:45,probeAt:170,probe:4},
 };
 const ECO=[1,1], BUILD=[1,1];
+// KI-Spielweisen: verändern Bauliste und Angriffsverhalten auf jedem Schwierigkeitsgrad (nicht Wirtschaftsfaktor oder Tempo)
+const STYLES={
+  ausgewogen:{name:'Ausgewogen',desc:'Wellen in festem Takt, gemischte Verteidigung',mod:()=>({})},
+  angriff:{name:'Angriffslustig',desc:'Frühe, häufige, kleinere Angriffe, wenig Türme',
+    mod:c=>({firstAttack:Math.round(c.firstAttack*0.7),interval:Math.round(c.interval*0.8),wave:Math.max(3,c.wave-2),waveGrow:Math.max(1,c.waveGrow-1),turrets:Math.max(0,c.turrets-1),reserve:Math.round(c.reserve*0.6),tankShare:Math.min(0.9,c.tankShare+0.1),probeAt:Math.round(c.probeAt*0.7)})},
+  wirtschaft:{name:'Wirtschaftlich',desc:'Zweite Raffinerie früh, mehr Sammler, späte große Wellen',
+    mod:c=>({ecoFirst:true,harvPerRef:2,firstAttack:Math.round(c.firstAttack*1.3),wave:c.wave+3,waveCap:c.waveCap+4})},
+  defensiv:{name:'Verteidigend',desc:'Viele Türme, große Rücklage, späte Angriffe mit Rückzug',
+    mod:c=>({turrets:c.turrets+2,firstAttack:Math.round(c.firstAttack*1.4),interval:Math.round(c.interval*1.2),reserve:c.reserve+300,retreat:true})},
+};
+const styledCfg=(cfg,style)=>STYLES[style]&&style!=='ausgewogen'?Object.assign({},cfg,STYLES[style].mod(cfg)):cfg;
 // ===================== Gegner-KI (pro Besitzer, parametrisiert) =====================
-function makeAI(o,cfg){
+function makeAI(o,base,style){
+  if(!STYLES[style]) style='ausgewogen';
+  const cfg=styledCfg(base,style);
   const orders=['power','refinery','barracks','factory'];
   const late=cfg.ecoFirst?['techcenter','silo']:['refinery','techcenter','silo'];
   if(cfg.extraProd>=1) late.push('barracks'); if(cfg.extraProd>=2) late.push('factory');
   if(cfg.ecoFirst) orders.push('refinery');   // zweite Raffinerie vor den Türmen
   for(let i=0;i<cfg.turrets;i++) orders.push('turret');
-  return {o,cfg,timer:0,wave:cfg.wave,lastAttack:-999,orders:orders.concat(late),alertT:-99,waves:0,intel:new Map(),scout:null};
+  return {o,cfg,base,style,timer:0,wave:cfg.wave,lastAttack:-999,orders:orders.concat(late),alertT:-99,waves:0,intel:new Map(),scout:null};
 }
 const AIS=[null,null];
 // Einheiten einer Welle oder in Wartung stehen der Basis nicht zur Verfügung
@@ -2118,7 +2136,7 @@ function aiUpdate(ai,dt){
     w.arrived=false;
     moveTo(u,w.x,w.y);
   }
-  earn(o,cfg.trickle);
+  earn(o,cfg.trickle,'bonus');
 }
 
 // ===================== Nebel des Krieges =====================
@@ -2197,7 +2215,10 @@ function flash(t,level,pos){ level=level||levelOf(t);
 function showStats(){
   const S=stats, row=(l,a,b)=>`<span>${l}</span><b>${a}</b><b>${b}</b>`;
   const el=document.createElement('div'); el.className='stats';
-  el.innerHTML='<span></span><b style="color:#5ab0ff">Du</b><b style="color:#ff6a5a">KI</b>'+row('Einheiten gebaut',S[0].built,S[1].built)+row('Einheiten verloren',S[0].lost,S[1].lost)+row('Gegner vernichtet',S[0].kills,S[1].kills)+row('Gebäude zerstört',S[0].bKilled,S[1].bKilled)+row('Erz geerntet ($)',Math.round(S[0].harvested),Math.round(S[1].harvested))+row('Spielzeit',fmtTime(gameTime),'');
+  el.innerHTML='<span></span><b style="color:#5ab0ff">Du</b><b style="color:#ff6a5a">KI</b>'+row('Einheiten gebaut',S[0].built,S[1].built)+row('Einheiten verloren',S[0].lost,S[1].lost)+row('Gegner vernichtet',S[0].kills,S[1].kills)+row('Gebäude zerstört',S[0].bKilled,S[1].bKilled)+row('Erz geerntet ($)',Math.round(S[0].harvested),Math.round(S[1].harvested))
+    +row('Einnahmen Verkäufe ($)',Math.round(S[0].income.verkauf),Math.round(S[1].income.verkauf))+row('Erstattungen ($)',Math.round(S[0].income.erstattung),Math.round(S[1].income.erstattung))
+    +(S[1].income.bonus?row('KI-Bonus ($)','',Math.round(S[1].income.bonus)):'')
+    +row('Erster Wirtschaftsausfall',S[0].econCollapse==null?'–':fmtTime(S[0].econCollapse),S[1].econCollapse==null?'–':fmtTime(S[1].econCollapse))+row('Spielzeit',fmtTime(gameTime),'');
   const end=document.getElementById('end'); end.insertBefore(el,end.querySelector('button'));
 }
 function checkEnd(){
@@ -2205,9 +2226,9 @@ function checkEnd(){
   const p=entities.some(e=>e.owner===0&&e.kind==='b'), a=entities.some(e=>e.owner===1&&e.kind==='b');
   if(!p||!a) endGame(p?'win':'loss');
 }
-let endResult=null;
+let endResult=null, endTime=null; // endTime: Spielzeit beim Spielende (gameTime läuft für Effekte weiter)
 function endGame(r){
-  gameOver=true; endResult=r; const el=document.getElementById('end'); el.style.display='flex';
+  gameOver=true; endResult=r; endTime=gameTime; const el=document.getElementById('end'); el.style.display='flex';
   const txt={win:'SIEG',loss:'NIEDERLAGE',draw:'UNENTSCHIEDEN'}[r], col={win:'#4cd37a',loss:'#ff5a5a',draw:'#e8c860'}[r];
   document.getElementById('endtxt').textContent=txt+' ('+DIFFS[difficulty].name+', '+Math.floor(gameTime/60)+':'+String(Math.floor(gameTime%60)).padStart(2,'0')+')'; document.getElementById('endtxt').style.color=col; showStats(); updateObjectives();
   sfx(r==='win'?'ready':r==='loss'?'boom':'ready');
@@ -2232,6 +2253,11 @@ var update=function(dt){
   if(tick%SIM_HZ===0) for(const b of entities) if(b.pendingHarv&&!b.dead) deliverHarvester(b);
   if(tick%SIM_HZ===0) for(const o of [0,1]) econSample(o);
   if(tick%SIM_HZ===0) stallTick();
+  if(tick%(SIM_HZ*10)===0) for(const o of [0,1]){
+    const st=econState(o), down=st==='erschoepft'||st==='zusammengebrochen', S=stats[o];
+    if(!down) S.econEnd=null; // Erholung: eine spätere Ausfallphase beginnt neu
+    else if(S.econEnd==null){ S.econEnd=gameTime; if(S.econCollapse==null) S.econCollapse=gameTime; }
+  }
   const list=tick&1?[...entities].reverse():[...entities];
   for(const e of list){
     if(e.dead) continue;
@@ -3037,7 +3063,7 @@ document.getElementById('vm').oninput=e=>{ initAudio(); MUSVOL=0.85*e.target.val
 document.getElementById('vs').oninput=e=>{ initAudio(); if(sfxBus) sfxBus.gain.value=2.6*e.target.value/70; VOICEVOL=Math.min(1,e.target.value/70); };
 for(const qn of ['building','infantry','vehicle']){ const el=document.getElementById('ql-'+qn); el.addEventListener('contextmenu',ev=>ev.preventDefault());
   el.addEventListener('mousedown',ev=>{ const c=ev.target.closest('.chip'); if(!c||gameOver||paused) return; const q=prod[0][c.dataset.q], i=+c.dataset.i, it=q[i]; if(!it) return;
-    if(ev.target.closest('.x')||ev.button===2){ earn(0,it.paid); q.splice(i,1); if(placing===it.type&&i===0) placing=null; flash('Auftrag storniert'); sfx('click'); updateUI(); return; }
+    if(ev.target.closest('.x')||ev.button===2){ earn(0,it.paid,'erstattung'); q.splice(i,1); if(placing===it.type&&i===0) placing=null; flash('Auftrag storniert'); sfx('click'); updateUI(); return; }
     if(it.ready&&i===0){ placing=it.type; sfx('click'); } }); }
 document.getElementById('cam').onclick=()=>{ initAudio(); startAttackMove(); };
 document.getElementById('chalt').onclick=()=>{ initAudio(); doStop(); };
@@ -3281,7 +3307,7 @@ function serialize(){
     simSeed,fogT,vis:bits(vis),visAI:bits(visAI),lastUnitAlarm:damage.lastUnitAlarm??null,noOre:harvesterAI.noOre??null,
     log:eventLog.slice(-40),pings:pings.filter(p=>gameTime-p.t<6),lastAlert,tut:Object.assign({},TUT),
     revealed:!!updateFog.revealed,maxEB:updateFog.maxEB||0,lastSight:updateFog.lastSight||-99,
-    ais:AIS.map(ai=>ai&&{o:ai.o,cfgKey:Object.keys(DIFFS).find(k=>DIFFS[k]===ai.cfg)||'normal',cfg:ai.cfg,timer:ai.timer,wave:ai.wave,lastAttack:ai.lastAttack,orders:ai.orders,alertT:ai.alertT,waves:ai.waves,
+    ais:AIS.map(ai=>ai&&{o:ai.o,cfgKey:Object.keys(DIFFS).find(k=>DIFFS[k]===(ai.base||ai.cfg))||'normal',style:ai.style,cfg:ai.cfg,timer:ai.timer,wave:ai.wave,lastAttack:ai.lastAttack,orders:ai.orders,alertT:ai.alertT,waves:ai.waves,
       scout:ai.scout&&!ai.scout.dead?ai.scout.id:null,scoutLost:ai.scoutLost,probed:!!ai.probed,lastWave:ai.lastWave||0,lastRaid:ai.lastRaid??null,
       intel:[...ai.intel.values()].map(r=>({id:r.id,type:r.type,kind:r.kind,x:r.x,y:r.y,t:r.t})) }) };
 }
@@ -3321,7 +3347,9 @@ function applyState(st){
   if(st.faction){ FACTION[0]=st.faction[0]; FACTION[1]=st.faction[1]; } applyFactionUI();
   mapId=st.mapId; difficulty=st.difficulty; gameTime=st.gameTime; tick=st.tick; nextId=st.nextId; objStep=Math.max(0,OBJ.findIndex(o=>o.id===(st.objId||OBJ_V1[st.objStep]))); TUTORIAL=st.TUTORIAL; lastAlarm=st.lastAlarm;
   st.credits.forEach((v,i)=>credits[i]=v); st.ECO.forEach((v,i)=>ECO[i]=v); st.BUILD.forEach((v,i)=>BUILD[i]=v);
-  st.PRIO.forEach((p,i)=>PRIO[i]=[...p]); st.stats.forEach((v,i)=>Object.assign(stats[i],v)); st.spawnRR.forEach((v,i)=>spawnRR[i]=v);
+  st.PRIO.forEach((p,i)=>PRIO[i]=[...p]); st.stats.forEach((v,i)=>{ Object.assign(stats[i],newStats(),v); stats[i].income=Object.assign(newStats().income,v.income);
+    if(!v.income) stats[i].income.erz=v.harvested||0; // vor 0.4.2: alle Erzerlöse stecken in harvested
+    if(v.econCollapse===undefined) stats[i].econCollapse=stats[i].econEnd; }); st.spawnRR.forEach((v,i)=>spawnRR[i]=v);
   terrain.set(st.terrain); ore.set(st.ore); unbits(st.explored,explored); unbits(st.exploredAI,exploredAI);
   // Einheiten/Gebäude neu aufbauen, dann Verweise auflösen
   entities=st.entities.map(o=>Object.assign({},o)); const byId=new Map(entities.map(e=>[e.id,e]));
@@ -3329,6 +3357,9 @@ function applyState(st){
   for(const e of entities){
     for(const k in e) e[k]=res(e[k]);
     if(e.kind!=='u') continue;
+    // geänderte Grundwerte (Balance) gelten auch für gespeicherte Einheiten; der relative Schaden bleibt erhalten
+    const def=UNITS[e.type];
+    if(def&&e.max>0&&e.max!==def.hp){ const ratio=e.hp/e.max; e.max=def.hp; e.hp=Math.max(1,Math.round(def.hp*ratio)); }
     if(Array.isArray(e.orders)) e.orders=e.orders.map(o=>{
       const c=Object.assign({},o);
       for(const k in c) c[k]=res(c[k]);
@@ -3340,7 +3371,7 @@ function applyState(st){
   for(const k of ['building','infantry','vehicle']) st.prod.forEach((P,i)=>{ prod[i][k]=P[k]; });
   for(const k in groups) delete groups[k]; for(const k in st.groups) groups[k]=st.groups[k].map(id=>byId.get(id)).filter(Boolean);
   for(let i=0;i<2;i++){ const a=st.ais[i]; if(!a){ AIS[i]=null; continue; }
-    const ai=makeAI(a.o,DIFFS[a.cfgKey]); Object.assign(ai,{timer:a.timer,wave:a.wave,lastAttack:a.lastAttack,orders:a.orders,alertT:a.alertT,waves:a.waves,scoutLost:a.scoutLost,probed:a.probed,lastWave:a.lastWave});
+    const ai=makeAI(a.o,DIFFS[a.cfgKey],a.style); Object.assign(ai,{timer:a.timer,wave:a.wave,lastAttack:a.lastAttack,orders:a.orders,alertT:a.alertT,waves:a.waves,scoutLost:a.scoutLost,probed:a.probed,lastWave:a.lastWave});
     if(a.lastRaid!=null) ai.lastRaid=a.lastRaid;
     ai.scout=a.scout!=null?byId.get(a.scout)||null:null;
     for(const r of a.intel) ai.intel.set(r.id,Object.assign({},r,{ent:byId.get(r.id)||{id:r.id,dead:true,kind:r.kind}}));
@@ -3349,7 +3380,7 @@ function applyState(st){
   // Protokoll, Alarmziel & Lernfortschritt gehören zum Spielstand
   eventLog.length=0; (st.log||[]).forEach(e=>eventLog.push(e)); pings.length=0; (st.pings||[]).forEach(p=>pings.push(p)); lastAlert=st.lastAlert||null;
   for(const k in TUT) delete TUT[k]; Object.assign(TUT,st.tut||{}); renderLog();
-  selected=[]; placing=null; cmdMode=null; gameOver=false; endResult=null;
+  selected=[]; placing=null; cmdMode=null; gameOver=false; endResult=null; endTime=null;
   // Geschoss-Verweise: lebende Objekte direkt, zerstörte als Kurzform (ältere Spielstände speichern nur die ID)
   const pref=v=>typeof v==='number'?byId.get(v):v&&(byId.get(v.id)||Object.assign({dead:true},v));
   effects=(st.proj||[]).map(f=>Object.assign({},f,{t:'proj',src:pref(f.src),tgt:pref(f.tgt)})).filter(f=>f.src&&f.tgt);
@@ -3395,21 +3426,25 @@ function refreshSaveUI(){
 // ===================== Start =====================
 genMap(); resize();
 let started=false, difficulty='normal';
-function startGame(diff,botPlayer,map,facs){
+// styles: Spielweisen [Bot, KI] (nur Tests und Vergleichsskripte; sonst Menüwahl, „zufall“ würfelt eine aus)
+function startGame(diff,botPlayer,map,facs,styles){
   if(started) return; started=true; difficulty=diff; const cfg=DIFFS[diff]; simSeed=nextSeed||1+Math.floor(Math.random()*2147483645);
   FACTION[0]=(facs&&facs[0])||selFac; FACTION[1]=(facs&&facs[1])||(FACTION[0]==='pakt'?'schwarm':'pakt'); applyFactionUI();
   genMap(map||selMap); terrainC=null;
   // Spieler: immer gleiche Ausgangslage
   credits[0]=5000; addBuilding('hq',10,9,0);
-  [['rifle',10,14],['rifle',11,14],['rifle',12,14],[FACTIONS[FACTION[0]].tank,13,13]].forEach(([t,x,y])=>addUnit(t,x*T+T/2,y*T+T/2,0));
+  // Startplätze der Einheiten; die KI erhält die punktgespiegelten Plätze (gleiche Wege zu Erz und Gegner)
+  const SLOTS=[[10,14],[11,14],[12,14],[13,13],[13,14],[14,13]];
+  ['rifle','rifle','rifle',FACTIONS[FACTION[0]].tank].forEach((t,i)=>addUnit(t,SLOTS[i][0]*T+T/2,SLOTS[i][1]*T+T/2,0));
   // KI: je nach Schwierigkeit
   credits[1]=cfg.startCredits; ECO[1]=cfg.eco; BUILD[1]=cfg.build; addBuilding('hq',MW-1-10-2,MH-1-9-2,1);
-  cfg.startArmy.map(t=>t==='tank'?FACTIONS[FACTION[1]].tank:t).forEach((t,i)=>addUnit(t,(MW-1-10-i)*T+T/2,(MH-1-14)*T+T/2,1));
-  AIS[1]=makeAI(1,cfg);
-  if(botPlayer) AIS[0]=makeAI(0,DIFFS[botPlayer]); // nur für Balance-Tests
+  cfg.startArmy.map(t=>t==='tank'?FACTIONS[FACTION[1]].tank:t).forEach((t,i)=>addUnit(t,(MW-1-SLOTS[i][0])*T+T/2,(MH-1-SLOTS[i][1])*T+T/2,1));
+  let st1=(styles&&styles[1])||selStyle; if(st1==='zufall'){ const k=Object.keys(STYLES); st1=k[Math.floor(Math.random()*k.length)]; }
+  AIS[1]=makeAI(1,cfg,st1);
+  if(botPlayer) AIS[0]=makeAI(0,DIFFS[botPlayer],styles&&styles[0]); // nur für Balance-Tests
   TUTORIAL=document.getElementById('tutmenu').checked; document.getElementById('tutopt').checked=TUTORIAL;
   updateFog(); document.getElementById('menu').style.display='none'; updateObjectives();
-  flash(FACTIONS[FACTION[0]].name+' gegen '+FACTIONS[FACTION[1]].name+' · '+cfg.name);
+  flash(FACTIONS[FACTION[0]].name+' gegen '+FACTIONS[FACTION[1]].name+' · '+cfg.name+' · KI: '+STYLES[AIS[1].style].name);
 }
 function applyFactionUI(){ for(const k in btns) if(UNITS[k]) btns[k].style.display=facOK(k,0)?'':'none'; }
 function showBriefing(){ const f=FACTIONS[FACTION[0]], el=document.getElementById('brief');
@@ -3456,7 +3491,10 @@ document.getElementById('tutopt').onchange=e=>{ TUTORIAL=e.target.checked; updat
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&started&&!gameOver){ setPause(true); if(!AIS[0]) saveGame('auto',true); } });
 document.querySelectorAll('#menu [data-d]').forEach(b=>b.onclick=()=>{ initAudio(); sfx('ready'); startGame(b.dataset.d); showBriefing(); }); // Briefing nur beim Start über das Menü
 document.getElementById('menu').addEventListener('pointerdown',()=>initAudio());
-let selMap='grenzland', selFac='pakt';
+let selMap='grenzland', selFac='pakt', selStyle='ausgewogen';
+(function buildStyleMenu(){ const sel=document.getElementById('stylesel');
+  for(const [k,v] of [...Object.entries(STYLES).map(([k,v])=>[k,v.name+' – '+v.desc]),['zufall','Zufällig – wird beim Start ausgewürfelt']]){ const op=document.createElement('option'); op.value=k; op.textContent=v; sel.appendChild(op); }
+  sel.onchange=()=>{ selStyle=sel.value; }; })();
 (function buildFacMenu(){ const box=document.getElementById('facs');
   for(const id in FACTIONS){ const f=FACTIONS[id], d=document.createElement('div'); d.className='fc'+(id===selFac?' sel':''); d.dataset.id=id; d.innerHTML=`<b class="n">${f.name}</b><i>„${f.motto}“</i>${f.desc}`; box.appendChild(d); }
   box.addEventListener('click',ev=>{ const d=ev.target.closest('.fc'); if(!d) return; selFac=d.dataset.id; box.querySelectorAll('.fc').forEach(x=>x.classList.toggle('sel',x===d)); sfx('click'); }); })();
@@ -3490,7 +3528,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt*simSpeed; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={log:()=>eventLog.map(e=>e.text),get endResult(){return endResult;},econState,reachableOre,canStillAct,passable,stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={log:()=>eventLog.map(e=>e.text),get endResult(){return endResult;},get endTime(){return endTime;},econState,reachableOre,canStillAct,routes,passable,stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,STYLES,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>

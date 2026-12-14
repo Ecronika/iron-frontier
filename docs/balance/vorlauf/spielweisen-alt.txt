@@ -1,0 +1,46 @@
+96 Partien KI gegen KI (Normal), 4 Seeds je Karte, gespiegelt, höchstens 3000 s · 704 s Laufzeit
+
+Spielweise „angriff“ gegen „ausgewogen“ (Siegrate aus Sicht von „angriff“, offen = halber Sieg)
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland          8      6        2     0    75.0 %   40.9 % –  92.9 %   25.0 %  korrigieren
+flusstal           8      2        6     0    25.0 %    7.1 % –  59.1 %   25.0 %  korrigieren
+schlucht           8      6        2     0    75.0 %   40.9 % –  92.9 %   25.0 %  korrigieren
+steppe             8      5        3     0    62.5 %   30.6 % –  86.3 %   12.5 %  korrigieren
+gesamt            32     19       13     0    59.4 %   42.3 % –  74.5 %    9.4 %  korrigieren
+
+Spielweise „wirtschaft“ gegen „ausgewogen“ (Siegrate aus Sicht von „wirtschaft“, offen = halber Sieg)
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland          8      7        1     0    87.5 %   52.9 % –  97.8 %   37.5 %  korrigieren
+flusstal           8      7        1     0    87.5 %   52.9 % –  97.8 %   37.5 %  korrigieren
+schlucht           8      8        0     0   100.0 %   67.6 % – 100.0 %   50.0 %  korrigieren
+steppe             8      8        0     0   100.0 %   67.6 % – 100.0 %   50.0 %  korrigieren
+gesamt            32     30        2     0    93.8 %   79.9 % –  98.3 %   43.8 %  korrigieren
+
+Spielweise „defensiv“ gegen „ausgewogen“ (Siegrate aus Sicht von „defensiv“, offen = halber Sieg)
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland          8      5        3     0    62.5 %   30.6 % –  86.3 %   12.5 %  korrigieren
+flusstal           8      2        5     1    31.3 %   10.2 % –  64.4 %   18.8 %  korrigieren
+schlucht           8      0        8     0     0.0 %    0.0 % –  32.4 %   50.0 %  korrigieren
+steppe             8      4        4     0    50.0 %   21.5 % –  78.5 %    0.0 %  sehr gut
+gesamt            32     11       20     1    35.9 %   21.7 % –  53.2 %   14.1 %  korrigieren
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland         24     12       12     0    50.0 %   31.4 % –  68.6 %    0.0 %  sehr gut
+flusstal          24     12       11     1    52.1 %   33.2 % –  70.4 %    2.1 %  ok
+schlucht          24     12       12     0    50.0 %   31.4 % –  68.6 %    0.0 %  sehr gut
+steppe            24      9       15     0    37.5 %   21.2 % –  57.3 %   12.5 %  korrigieren
+gesamt            96     45       50     1    47.4 %   37.7 % –  57.3 %    2.6 %  ok
+
+Spieldauer    Mittel  Median  längste | Endspiel: Partien  Mittel  längstes
+grenzland      18:58   17:20    46:00                  24    1:42     23:20
+flusstal       15:59   15:00    25:40                  19    0:50      3:10
+schlucht       15:42   15:20    24:20                  24    0:41      4:00
+steppe         19:49   19:40    29:20                  24    0:58      4:00
+gesamt         17:38   16:20    46:00                  91    1:03     23:20
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+ausgewogen            41078     1077      440      0     96.4 %
+angriff               38887      948      283      0     96.9 %
+wirtschaft            52706      162       17      0     99.7 %
+defensiv              44443     1223      487      0     96.3 %

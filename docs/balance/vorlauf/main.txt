@@ -1,0 +1,28 @@
+48 Partien KI gegen KI (Normal), 6 Seeds je Karte, gespiegelt, höchstens 3000 s · 322 s Laufzeit
+
+Siegrate Eisenpakt gegen Funkenschwarm (offen = halber Sieg)
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland         12     11        1     0    91.7 %   64.6 % –  98.5 %   41.7 %  korrigieren
+flusstal          12     11        1     0    91.7 %   64.6 % –  98.5 %   41.7 %  korrigieren
+schlucht          12     11        1     0    91.7 %   64.6 % –  98.5 %   41.7 %  korrigieren
+steppe            12      9        3     0    75.0 %   46.8 % –  91.1 %   25.0 %  korrigieren
+gesamt            48     42        6     0    87.5 %   75.3 % –  94.1 %   37.5 %  korrigieren
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland         12      7        5     0    58.3 %   32.0 % –  80.7 %    8.3 %  korrigieren
+flusstal          12      7        5     0    58.3 %   32.0 % –  80.7 %    8.3 %  korrigieren
+schlucht          12      5        7     0    41.7 %   19.3 % –  68.0 %    8.3 %  korrigieren
+steppe            12      7        5     0    58.3 %   32.0 % –  80.7 %    8.3 %  korrigieren
+gesamt            48     26       22     0    54.2 %   40.3 % –  67.4 %    4.2 %  ok
+
+Spieldauer    Mittel  Median  längste | Endspiel: Partien  Mittel  längstes
+grenzland      18:38   17:00    35:00                   0     –  -Infinity:NaN
+flusstal       14:57   15:20    18:20                   0     –  -Infinity:NaN
+schlucht       14:50   14:00    21:20                   0     –  -Infinity:NaN
+steppe         18:42   18:40    26:40                   0     –  -Infinity:NaN
+gesamt         16:47   15:20    35:00                   0     –  -Infinity:NaN
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+pakt                    NaN      NaN      NaN    NaN      NaN %
+schwarm                 NaN      NaN      NaN    NaN      NaN %

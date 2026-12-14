@@ -1,0 +1,28 @@
+48 Partien KI gegen KI (Normal), 6 Seeds je Karte, gespiegelt, höchstens 3000 s · 371 s Laufzeit
+
+Siegrate Eisenpakt gegen Funkenschwarm (offen = halber Sieg)
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland         12      7        5     0    58.3 %   32.0 % –  80.7 %    8.3 %  korrigieren
+flusstal          12      9        3     0    75.0 %   46.8 % –  91.1 %   25.0 %  korrigieren
+schlucht          12     11        1     0    91.7 %   64.6 % –  98.5 %   41.7 %  korrigieren
+steppe            12      8        4     0    66.7 %   39.1 % –  86.2 %   16.7 %  korrigieren
+gesamt            48     35       13     0    72.9 %   59.0 % –  83.4 %   22.9 %  korrigieren
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland         12      7        5     0    58.3 %   32.0 % –  80.7 %    8.3 %  korrigieren
+flusstal          12      9        3     0    75.0 %   46.8 % –  91.1 %   25.0 %  korrigieren
+schlucht          12      7        5     0    58.3 %   32.0 % –  80.7 %    8.3 %  korrigieren
+steppe            12      8        4     0    66.7 %   39.1 % –  86.2 %   16.7 %  korrigieren
+gesamt            48     31       17     0    64.6 %   50.4 % –  76.6 %   14.6 %  korrigieren
+
+Spieldauer    Mittel  Median  längste | Endspiel: Partien  Mittel  längstes
+grenzland      18:07   16:40    30:20                  10    0:56      3:00
+flusstal       17:00   14:40    37:00                  11    1:56     13:30
+schlucht       15:35   15:00    23:00                  12    0:50      3:00
+steppe         20:42   20:00    27:20                  12    0:49      2:00
+gesamt         17:51   16:40    37:00                  45    1:07     13:30
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+pakt                  43545      453      168      0     98.6 %
+schwarm               40226     1449      560      0     95.2 %

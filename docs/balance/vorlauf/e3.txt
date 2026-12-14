@@ -1,0 +1,28 @@
+48 Partien KI gegen KI (Normal), 6 Seeds je Karte, gespiegelt, höchstens 3000 s · 387 s Laufzeit
+
+Siegrate Eisenpakt gegen Funkenschwarm (offen = halber Sieg)
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland         12      8        4     0    66.7 %   39.1 % –  86.2 %   16.7 %  korrigieren
+flusstal          12     12        0     0   100.0 %   75.7 % – 100.0 %   50.0 %  korrigieren
+schlucht          12     11        1     0    91.7 %   64.6 % –  98.5 %   41.7 %  korrigieren
+steppe            12      9        3     0    75.0 %   46.8 % –  91.1 %   25.0 %  korrigieren
+gesamt            48     40        8     0    83.3 %   70.4 % –  91.3 %   33.3 %  korrigieren
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte        Partien  Siege Niederl. offen  Siegrate  95-%-Intervall        Abw.  Bewertung
+grenzland         12      6        6     0    50.0 %   25.4 % –  74.6 %    0.0 %  sehr gut
+flusstal          12      6        6     0    50.0 %   25.4 % –  74.6 %    0.0 %  sehr gut
+schlucht          12      5        7     0    41.7 %   19.3 % –  68.0 %    8.3 %  korrigieren
+steppe            12      7        5     0    58.3 %   32.0 % –  80.7 %    8.3 %  korrigieren
+gesamt            48     24       24     0    50.0 %   36.4 % –  63.6 %    0.0 %  sehr gut
+
+Spieldauer    Mittel  Median  längste | Endspiel: Partien  Mittel  längstes
+grenzland      15:27   14:00    27:00                  11    0:48      2:10
+flusstal       14:17   14:00    18:20                  12    0:38      1:30
+schlucht       13:32   13:20    15:40                  12    0:23      0:40
+steppe         23:03   20:00    38:40                  11    3:13     13:50
+gesamt         16:35   14:20    38:40                  46    1:13     13:50
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+pakt                  41590      306       84      0     99.1 %
+schwarm               37508     1472      520      0     95.0 %
