@@ -173,9 +173,9 @@ const UNITS={
   rocket:   {name:'Raketentrupp',cost:300,time:6, hp:90, speed:1.0,from:'barracks',r:5, sight:6,dmg:45,range:5,rof:2.2,weapon:'rocket',inf:true},
   engineer: {name:'Ingenieur',  cost:500, time:8, hp:80, speed:1.0,from:'barracks',r:5, sight:5,inf:true,engineer:true},
   tank:     {name:'Kampfpanzer',cost:900, time:11,hp:580,speed:1.45,from:'factory',r:10,sight:7,dmg:44,range:5,rof:1.6,weapon:'cannon',faction:'pakt'},
-  ltank:    {name:'Leichter Panzer',cost:650,time:8,hp:400,speed:2.0,from:'factory',r:9,sight:7,dmg:34,range:5,rof:1.35,weapon:'cannon',faction:'schwarm'},
+  ltank:    {name:'Leichter Panzer',cost:650,time:8,hp:480,speed:2.0,from:'factory',r:9,sight:7,dmg:38,range:5,rof:1.35,weapon:'cannon',faction:'schwarm'},
   artillery:{name:'Haubitze',   cost:900, time:14,hp:220,speed:0.9,from:'factory', r:10,sight:5,dmg:60,range:9,minRange:3,rof:4.2,weapon:'shell',splash:1.3,tech:true,faction:'pakt'},
-  raider:   {name:'Raider',     cost:450, time:7, hp:240,speed:2.7,from:'factory', r:9, sight:7,dmg:12,range:4,rof:0.35,weapon:'mg',tech:true,faction:'schwarm'},
+  raider:   {name:'Raider',     cost:450, time:7, hp:320,speed:2.7,from:'factory', r:9, sight:7,dmg:16,range:5,rof:0.35,weapon:'mg',tech:true,faction:'schwarm'},
 };
 // Schadensmodifikatoren [Waffe][Zieltyp]
 const MOD={rifle:{inf:1,veh:0.25,lveh:0.6,bld:0.3},rocket:{inf:0.35,veh:1.3,lveh:1.1,bld:1.5},cannon:{inf:0.95,veh:1,lveh:1,bld:0.9},shell:{inf:1.1,veh:0.85,lveh:0.85,bld:1.0},mg:{inf:1.3,veh:0.35,lveh:0.6,bld:0.2}};
