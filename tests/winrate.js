@@ -71,7 +71,7 @@ function table(title,games,sideOf){
   console.log('\nSpieldauer'.padEnd(13)+'Mittel'.padStart(8)+'Median'.padStart(8)+'längste'.padStart(9)+' | Endspiel: Partien'.padStart(20)+'Mittel'.padStart(8)+'längstes'.padStart(10));
   for(const m of [...MAPS,'gesamt']){
     const gs=games.filter(g=>m==='gesamt'||g.map===m), d=gs.filter(g=>g.res!=='offen').map(g=>g.time).sort((a,b)=>a-b), e=gs.map(endPhase).filter(v=>v!=null);
-    console.log(m.padEnd(12)+fmt(avg(d)).padStart(8)+fmt(d[d.length>>1]).padStart(8)+fmt(d[d.length-1]).padStart(9)+String(e.length).padStart(20)+fmt(avg(e)).padStart(8)+fmt(Math.max(...e)).padStart(10));
+    console.log(m.padEnd(12)+fmt(avg(d)).padStart(8)+fmt(d[d.length>>1]).padStart(8)+fmt(d[d.length-1]).padStart(9)+String(e.length).padStart(20)+fmt(avg(e)).padStart(8)+fmt(e.length?Math.max(...e):NaN).padStart(10));
   }
   // Einnahmen nach Quelle, je Partei gemittelt
   const parties=MODE==='spielweisen'?['ausgewogen',...STYLES]:['pakt','schwarm'];
