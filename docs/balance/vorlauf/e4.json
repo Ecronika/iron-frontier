@@ -1,0 +1,1634 @@
+[
+ {
+  "map": "grenzland",
+  "seed": 1,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 760,
+  "econEnd": [
+   730,
+   null
+  ],
+  "income": [
+   {
+    "erz": 27500,
+    "verkauf": 1725,
+    "erstattung": 358.30833333379775,
+    "bonus": 0
+   },
+   {
+    "erz": 34500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 1,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 760,
+  "econEnd": [
+   null,
+   730
+  ],
+  "income": [
+   {
+    "erz": 35000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 29000,
+    "verkauf": 1400,
+    "erstattung": 40.10416666668039,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 2,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1820,
+  "econEnd": [
+   1680,
+   1660
+  ],
+  "income": [
+   {
+    "erz": 59593,
+    "verkauf": 1825,
+    "erstattung": 55.91666666666676,
+    "bonus": 0
+   },
+   {
+    "erz": 56838,
+    "verkauf": 200,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 3,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 740,
+  "econEnd": [
+   710,
+   null
+  ],
+  "income": [
+   {
+    "erz": 27000,
+    "verkauf": 3675,
+    "erstattung": 49.15000000142638,
+    "bonus": 0
+   },
+   {
+    "erz": 34000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 3,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 900,
+  "econEnd": [
+   null,
+   880
+  ],
+  "income": [
+   {
+    "erz": 39500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 34500,
+    "verkauf": 1925,
+    "erstattung": 1516.8064311291,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 2,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 2540,
+  "econEnd": [
+   1610,
+   1630
+  ],
+  "income": [
+   {
+    "erz": 58500,
+    "verkauf": 2875,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 59208,
+    "verkauf": 3175,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 4,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 800,
+  "econEnd": [
+   null,
+   770
+  ],
+  "income": [
+   {
+    "erz": 35500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 29500,
+    "verkauf": 1400,
+    "erstattung": 358.3333333333322,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 5,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 760,
+  "econEnd": [
+   null,
+   730
+  ],
+  "income": [
+   {
+    "erz": 33500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 26000,
+    "verkauf": 4425,
+    "erstattung": 1205.3750000018392,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 4,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1160,
+  "econEnd": [
+   null,
+   null
+  ],
+  "income": [
+   {
+    "erz": 42000,
+    "verkauf": 0,
+    "erstattung": 1214.725580311003,
+    "bonus": 0
+   },
+   {
+    "erz": 46400,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 5,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1320,
+  "econEnd": [
+   1300,
+   null
+  ],
+  "income": [
+   {
+    "erz": 49950,
+    "verkauf": 0,
+    "erstattung": 600.050592498143,
+    "bonus": 0
+   },
+   {
+    "erz": 51000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 6,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 780,
+  "econEnd": [
+   740,
+   null
+  ],
+  "income": [
+   {
+    "erz": 29000,
+    "verkauf": 1275,
+    "erstattung": 386.8928571436232,
+    "bonus": 0
+   },
+   {
+    "erz": 35400,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 1,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 920,
+  "econEnd": [
+   null,
+   900
+  ],
+  "income": [
+   {
+    "erz": 38500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 33500,
+    "verkauf": 2825,
+    "erstattung": 223.59999999960075,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 1,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 840,
+  "econEnd": [
+   820,
+   null
+  ],
+  "income": [
+   {
+    "erz": 33000,
+    "verkauf": 2825,
+    "erstattung": 458.71584977071376,
+    "bonus": 0
+   },
+   {
+    "erz": 36000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 2,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 800,
+  "econEnd": [
+   null,
+   780
+  ],
+  "income": [
+   {
+    "erz": 35000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 26000,
+    "verkauf": 600,
+    "erstattung": 1731.6999999997279,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 6,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "offen",
+  "winner": null,
+  "time": 3000,
+  "econEnd": [
+   1510,
+   1510
+  ],
+  "income": [
+   {
+    "erz": 60595,
+    "verkauf": 4375,
+    "erstattung": 752.1428571432867,
+    "bonus": 0
+   },
+   {
+    "erz": 57079,
+    "verkauf": 4075,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 2,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1080,
+  "econEnd": [
+   1060,
+   null
+  ],
+  "income": [
+   {
+    "erz": 37500,
+    "verkauf": 0,
+    "erstattung": 867.4756568932404,
+    "bonus": 0
+   },
+   {
+    "erz": 42000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 3,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 820,
+  "econEnd": [
+   800,
+   null
+  ],
+  "income": [
+   {
+    "erz": 31000,
+    "verkauf": 1100,
+    "erstattung": 33.55542014326077,
+    "bonus": 0
+   },
+   {
+    "erz": 35500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 3,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 820,
+  "econEnd": [
+   null,
+   790
+  ],
+  "income": [
+   {
+    "erz": 36000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 30500,
+    "verkauf": 4425,
+    "erstattung": 421.85277777782636,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 4,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 920,
+  "econEnd": [
+   null,
+   900
+  ],
+  "income": [
+   {
+    "erz": 39000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 32500,
+    "verkauf": 3725,
+    "erstattung": 660.1499999960015,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 4,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 820,
+  "econEnd": [
+   810,
+   null
+  ],
+  "income": [
+   {
+    "erz": 31500,
+    "verkauf": 2625,
+    "erstattung": 1201.4291666667245,
+    "bonus": 0
+   },
+   {
+    "erz": 38000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 5,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 920,
+  "econEnd": [
+   890,
+   null
+  ],
+  "income": [
+   {
+    "erz": 31000,
+    "verkauf": 3525,
+    "erstattung": 96.6599999999579,
+    "bonus": 0
+   },
+   {
+    "erz": 38500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 5,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 880,
+  "econEnd": [
+   800,
+   null
+  ],
+  "income": [
+   {
+    "erz": 30000,
+    "verkauf": 1675,
+    "erstattung": 1639.6126984123237,
+    "bonus": 0
+   },
+   {
+    "erz": 37000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 6,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 900,
+  "econEnd": [
+   null,
+   870
+  ],
+  "income": [
+   {
+    "erz": 42500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 31500,
+    "verkauf": 4725,
+    "erstattung": 1314.1566376466878,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 6,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 1000,
+  "econEnd": [
+   null,
+   950
+  ],
+  "income": [
+   {
+    "erz": 44500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 36000,
+    "verkauf": 2625,
+    "erstattung": 991.1226190473959,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 1,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1000,
+  "econEnd": [
+   980,
+   null
+  ],
+  "income": [
+   {
+    "erz": 37000,
+    "verkauf": 0,
+    "erstattung": 123.13333333359128,
+    "bonus": 0
+   },
+   {
+    "erz": 41500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 2,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 820,
+  "econEnd": [
+   null,
+   790
+  ],
+  "income": [
+   {
+    "erz": 35500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 28500,
+    "verkauf": 3675,
+    "erstattung": 983.3392857151248,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 1,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1420,
+  "econEnd": [
+   990,
+   null
+  ],
+  "income": [
+   {
+    "erz": 39000,
+    "verkauf": 1450,
+    "erstattung": 793.9147326698835,
+    "bonus": 0
+   },
+   {
+    "erz": 50500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 2,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 920,
+  "econEnd": [
+   900,
+   null
+  ],
+  "income": [
+   {
+    "erz": 34500,
+    "verkauf": 3325,
+    "erstattung": 729.3130045773502,
+    "bonus": 0
+   },
+   {
+    "erz": 39500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 3,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 760,
+  "econEnd": [
+   null,
+   730
+  ],
+  "income": [
+   {
+    "erz": 33000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 28500,
+    "verkauf": 3375,
+    "erstattung": 177.90833333352532,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 3,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 860,
+  "econEnd": [
+   840,
+   null
+  ],
+  "income": [
+   {
+    "erz": 31500,
+    "verkauf": 3225,
+    "erstattung": 663.3266654655301,
+    "bonus": 0
+   },
+   {
+    "erz": 38500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 4,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 820,
+  "econEnd": [
+   null,
+   800
+  ],
+  "income": [
+   {
+    "erz": 36500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 30500,
+    "verkauf": 850,
+    "erstattung": 4.598834484049698,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 4,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 760,
+  "econEnd": [
+   720,
+   null
+  ],
+  "income": [
+   {
+    "erz": 28000,
+    "verkauf": 2375,
+    "erstattung": 568.9541666667418,
+    "bonus": 0
+   },
+   {
+    "erz": 34500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 5,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 920,
+  "econEnd": [
+   null,
+   900
+  ],
+  "income": [
+   {
+    "erz": 38750,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 35500,
+    "verkauf": 3325,
+    "erstattung": 1024.1388888889194,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 5,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 800,
+  "econEnd": [
+   760,
+   null
+  ],
+  "income": [
+   {
+    "erz": 27700,
+    "verkauf": 3000,
+    "erstattung": 24.101240984444402,
+    "bonus": 0
+   },
+   {
+    "erz": 42000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 6,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 720,
+  "econEnd": [
+   null,
+   690
+  ],
+  "income": [
+   {
+    "erz": 37000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 25500,
+    "verkauf": 2825,
+    "erstattung": 27.50000000000001,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "schlucht",
+  "seed": 6,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 820,
+  "econEnd": [
+   800,
+   null
+  ],
+  "income": [
+   {
+    "erz": 32500,
+    "verkauf": 2525,
+    "erstattung": 203.62222222283,
+    "bonus": 0
+   },
+   {
+    "erz": 36500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 1,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 1160,
+  "econEnd": [
+   null,
+   1150
+  ],
+  "income": [
+   {
+    "erz": 55500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 52000,
+    "verkauf": 0,
+    "erstattung": 773.988256716948,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 1,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1000,
+  "econEnd": [
+   980,
+   null
+  ],
+  "income": [
+   {
+    "erz": 44000,
+    "verkauf": 1550,
+    "erstattung": 1477.901080181717,
+    "bonus": 0
+   },
+   {
+    "erz": 50500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 2,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 1040,
+  "econEnd": [
+   null,
+   1000
+  ],
+  "income": [
+   {
+    "erz": 50000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 46000,
+    "verkauf": 0,
+    "erstattung": 423.6785978852311,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 2,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1260,
+  "econEnd": [
+   1230,
+   null
+  ],
+  "income": [
+   {
+    "erz": 55000,
+    "verkauf": 0,
+    "erstattung": 577.5000000000003,
+    "bonus": 0
+   },
+   {
+    "erz": 58000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 3,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 1000,
+  "econEnd": [
+   null,
+   null
+  ],
+  "income": [
+   {
+    "erz": 50500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 41500,
+    "verkauf": 3225,
+    "erstattung": 341.0392460327416,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 4,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 1460,
+  "econEnd": [
+   null,
+   1440
+  ],
+  "income": [
+   {
+    "erz": 68000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 60000,
+    "verkauf": 1025,
+    "erstattung": 821.312998156903,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 4,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1000,
+  "econEnd": [
+   950,
+   null
+  ],
+  "income": [
+   {
+    "erz": 43000,
+    "verkauf": 600,
+    "erstattung": 942.7201005946556,
+    "bonus": 0
+   },
+   {
+    "erz": 53000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 3,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "offen",
+  "winner": null,
+  "time": 3000,
+  "econEnd": [
+   1250,
+   null
+  ],
+  "income": [
+   {
+    "erz": 55500,
+    "verkauf": 2325,
+    "erstattung": 284.63267306308495,
+    "bonus": 0
+   },
+   {
+    "erz": 73169.39999999778,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 5,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 1140,
+  "econEnd": [
+   null,
+   1090
+  ],
+  "income": [
+   {
+    "erz": 53500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 46500,
+    "verkauf": 1400,
+    "erstattung": 419.69800306358644,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 5,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 1060,
+  "econEnd": [
+   1010,
+   null
+  ],
+  "income": [
+   {
+    "erz": 45500,
+    "verkauf": 1700,
+    "erstattung": 237.32877740832237,
+    "bonus": 0
+   },
+   {
+    "erz": 51000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 6,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "winner": 0,
+  "time": 1140,
+  "econEnd": [
+   null,
+   1120
+  ],
+  "income": [
+   {
+    "erz": 57500,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   },
+   {
+    "erz": 52750,
+    "verkauf": 0,
+    "erstattung": 316.83333333333326,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 6,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "ausgewogen",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "winner": 1,
+  "time": 960,
+  "econEnd": [
+   900,
+   null
+  ],
+  "income": [
+   {
+    "erz": 42350,
+    "verkauf": 800,
+    "erstattung": 1450.0952380957956,
+    "bonus": 0
+   },
+   {
+    "erz": 47000,
+    "verkauf": 0,
+    "erstattung": 0,
+    "bonus": 0
+   }
+  ],
+  "errs": []
+ }
+]
