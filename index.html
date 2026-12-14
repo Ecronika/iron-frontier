@@ -1211,40 +1211,69 @@ function reachableOre(o){
   for(let i=0;i<ore.length;i++) if(ore[i]>0&&d[i]!==Infinity) s+=ore[i];
   return s;
 }
-// ===================== Handlungsoptionen =====================
-// Eine gemeinsame Rechnung für Wirtschaftslage, KI-Wiederaufbau, Endspielbudget und Unentschieden: Was kann Seite o
-// mit ihrem Geld noch erreichen? Geld = Credits + bereits bezahlte (abbrechbare) Aufträge + halber Wert entbehrlicher Gebäude.
-const SPARE_BLD=['silo','turret','techcenter'];
-const spareValue=o=>entities.filter(b=>b.kind==='b'&&b.owner===o&&SPARE_BLD.includes(b.type)).reduce((s,b)=>s+Math.floor(bldValue(b.type)/2),0);
+// ===================== Handlungsoptionen und nächster Schritt =====================
+// Eine gemeinsame Planung für Wirtschaftslage, KI und Unentschieden: Welche Wege führen von hier zu einer Kampfeinheit
+// bzw. zu laufender Ernte, was kosten sie noch, und welche Mittel stehen dafür bereit? Die KI führt genau den Weg aus,
+// den canStillAct() als möglich erkennt.
+const MONEY_EPS=0.001;
+const affordable=(avail,cost)=>avail+MONEY_EPS>=cost; // Teilzahlungen erzeugen Rundungsreste (z. B. 99,99999999)
 const queueItems=o=>[...prod[o].building,...prod[o].infantry,...prod[o].vehicle];
 const costOf=k=>(UNITS[k]||BUILDINGS[k]).cost;
 const paidIn=o=>queueItems(o).reduce((s,i)=>s+i.paid,0);
 const committed=o=>queueItems(o).reduce((s,i)=>s+(i.ready?0:costOf(i.type)-i.paid),0); // noch offene Restkosten
-const funds=o=>credits[o]+paidIn(o)+spareValue(o)+0.01; // +0,01: Rundung der Teilzahlungen
+const sellValue=b=>Math.floor(bldValue(b.type)/2);
 const cheapUnit=(o,from)=>Object.keys(UNITS).filter(k=>UNITS[k].from===from&&UNITS[k].dmg&&facOK(k,o)&&!UNITS[k].tech).sort((a,b)=>UNITS[a].cost-UNITS[b].cost)[0];
-// Kosten bis zur nächsten Kampfeinheit ('unit') bzw. zum nächsten Sammler ('harvester'), fehlende Gebäude der Kette
-// eingerechnet; fertige, noch nicht platzierte Gebäude zählen als vorhanden. Ohne Hauptquartier kann nichts gebaut werden.
-function chainCost(o,goal){
-  const has=k=>buildingsOf(k,o).length>0||prod[o].building.some(i=>i.type===k&&i.ready);
-  const canBuild=buildingsOf('hq',o).length>0;
-  const bld=k=>has(k)?0:canBuild?BUILDINGS[k].cost:Infinity;
-  const pw=bld('power');
-  if(goal==='harvester'){
-    // eine neue Raffinerie bringt ihren Sammler mit
-    const viaFactory=has('refinery')&&has('factory')?UNITS.harvester.cost:Infinity;
-    return Math.min(viaFactory,canBuild?pw+BUILDINGS.refinery.cost:Infinity);
+// Verkäuflich ist jedes Gebäude außer dem Hauptquartier und je einem Gebäude der Typen, die der Weg braucht
+function sellable(o,keep){
+  const kept={}, out=[];
+  for(const b of entities) if(b.kind==='b'&&b.owner===o&&!b.dead&&b.type!=='hq'){
+    if(keep.includes(b.type)&&!kept[b.type]){
+      kept[b.type]=true;
+      continue;
+    }
+    out.push(b);
   }
-  const inf=(has('barracks')?0:pw+bld('barracks'))+UNITS[cheapUnit(o,'barracks')].cost;
-  const veh=(has('factory')?0:(has('refinery')?0:pw+bld('refinery'))+bld('factory'))+UNITS[cheapUnit(o,'factory')].cost;
-  return Math.min(inf,veh);
+  return out;
 }
-// Kann wieder geerntet werden? Sammler, ausstehende Lieferung oder bezahlbarer neuer Sammler
-const harvestPossible=o=>unitsOf('harvester',o).length>0||buildingsOf('refinery',o).some(r=>r.pendingHarv)||funds(o)>=chainCost(o,'harvester');
+// Erz, das noch Geld bringen kann: erreichbare Felder oder Ladung, die ein Sammler noch trägt
+const oreLeft=o=>reachableOre(o)>0||unitsOf('harvester',o).some(h=>h.cargo>0);
+// Wege zum Ziel 'unit' (Kampfeinheit) bzw. 'harvest' (laufende Ernte): zu bauende Gebäude, zu kaufende Einheit,
+// Gebäude, die stehen bleiben müssen. Fertige, noch nicht platzierte Gebäude zählen als vorhanden.
+function routes(o){
+  const has=k=>buildingsOf(k,o).length>0||prod[o].building.some(i=>i.type===k&&i.ready);
+  const pw=has('power')?[]:['power'];
+  const R=[
+    {goal:'unit',build:has('barracks')?[]:[...pw,'barracks'],unit:cheapUnit(o,'barracks'),keep:['power','barracks']},
+    {goal:'unit',build:has('factory')?[]:[...pw,...(has('refinery')?[]:['refinery']),'factory'],unit:cheapUnit(o,'factory'),keep:['power','refinery','factory']},
+  ];
+  if(oreLeft(o)){
+    const harv=unitsOf('harvester',o).length>0||buildingsOf('refinery',o).some(r=>r.pendingHarv);
+    if(has('refinery')&&harv) R.push({goal:'harvest',build:[],unit:null,keep:['power','refinery']});
+    else {
+      // eine neue Raffinerie bringt ihren Sammler mit
+      R.push({goal:'harvest',build:[...pw,'refinery'],unit:null,keep:['power','refinery']});
+      if(has('refinery')&&has('factory')) R.push({goal:'harvest',build:[],unit:'harvester',keep:['power','refinery','factory']});
+    }
+  }
+  const hq=buildingsOf('hq',o).length>0;
+  for(const r of R){
+    r.cost=r.build.length&&!hq?Infinity:r.build.reduce((s,k)=>s+BUILDINGS[k].cost,0)+(r.unit?UNITS[r.unit].cost:0);
+    r.sell=sellable(o,r.keep);
+    r.budget=credits[o]+paidIn(o)+r.sell.reduce((s,b)=>s+sellValue(b),0);
+  }
+  return R;
+}
+// Günstigster bezahlbarer Weg zum Ziel (null: keiner)
+function bestRoute(o,goal){
+  let best=null;
+  for(const r of routes(o)) if(r.goal===goal&&affordable(r.budget,r.cost)&&(!best||r.cost<best.cost)) best=r;
+  return best;
+}
 // Wirtschaftslage: normal · stockend (seit 60 s keine Lieferung, Ernte aber möglich: Wirtschaft wiederherstellen)
-// · zusammengebrochen (Erz vorhanden, aber kein Sammler und keiner bezahlbar) · erschöpft (kein erreichbares Erz mehr, endgültig)
+// · zusammengebrochen (Erz vorhanden, aber keine bezahlbare Lieferkette aus Sammler und Raffinerie) · erschöpft (kein Erz mehr, endgültig)
 function econState(o){
-  if(reachableOre(o)<=0) return 'erschoepft';
-  if(!harvestPossible(o)) return 'zusammengebrochen';
+  if(!oreLeft(o)) return 'erschoepft';
+  if(!bestRoute(o,'harvest')) return 'zusammengebrochen';
   return gameTime-STALL.ore[o]>=60?'stockend':'normal';
 }
 // Feindgebäude, die neue Einheiten von der eigenen Basis aus erreichen könnten
@@ -1256,12 +1285,11 @@ function reachFromBase(o){
   return entities.filter(b=>b.kind==='b'&&b.owner!==o&&!b.dead&&dockSpots(b).some(([x,y])=>d[y*MW+x]!==Infinity)).length;
 }
 // Kann Seite o die Partie noch beeinflussen? Im Zweifel ja (ein falsches Unentschieden wiegt schwerer als ein spätes):
-// Einheiten erreichen ein Feindgebäude, oder die Basis erreicht eins und es gibt Geld für eine Kampfeinheit bzw. erntbares Erz.
+// Einheiten erreichen ein Feindgebäude, oder die Basis erreicht eins und ein Weg zu einer Kampfeinheit bzw. zur Ernte ist bezahlbar.
 function canStillAct(o){
   if(reachableEnemyBuildings(o)>0) return true;
   if(!reachFromBase(o)) return false;
-  if(funds(o)>=chainCost(o,'unit')) return true;
-  return reachableOre(o)>0&&harvestPossible(o);
+  return !!(bestRoute(o,'unit')||bestRoute(o,'harvest'));
 }
 // Unentschieden: Stillstand erkannt und keine Seite kann noch etwas ändern – nach DRAW_WAIT Sekunden endet die Partie
 function drawTick(){
@@ -1293,6 +1321,8 @@ function stallInfo(){
     // KI: wie viele lebende Feindgebäude sie kennt (Aufklärung) – 0 bei erreichbaren Gebäuden heißt: sie sucht nicht
     known:[0,1].map(o=>AIS[o]?[...AIS[o].intel.values()].filter(r=>r.kind==='b'&&r.ent&&!r.ent.dead).length:null)};
   info.eco=[0,1].map(econState);
+  info.plan=[0,1].map(o=>AIS[o]?AIS[o].plan||null:null); // nächster Schritt der KI
+  info.canAct=[0,1].map(canStillAct);
   info.drawIn=STALL.draw===null?null:Math.max(0,Math.round(DRAW_WAIT-(t-STALL.draw)));
   info.stalled=info.sinceBuildings>=300&&info.sinceDamage>=120;
   info.reasons=[];
@@ -1899,31 +1929,52 @@ function aiFindSpot(o,type){
   if(type==='turret') cands.sort((a,b)=>Math.hypot(a[0]-foe.tx,a[1]-foe.ty)-Math.hypot(b[0]-foe.tx,b[1]-foe.ty));
   return cands.length?cands[Math.floor(srand()*Math.min(3,cands.length))]:null;
 }
-// Wirtschaft wiederherstellen: Fehlt Geld für das nächste Ziel (Sammler, wenn Erz da ist und keiner erntet; im Endspiel
-// ohne Armee eine Kampfeinheit), verkauft die KI entbehrliche Gebäude – das kleinste, das den Restbetrag deckt, sonst das
-// wertvollste – bis der Betrag reicht. Solange baut sie keine Gebäude zurück. Ein Ziel, das auch mit Verkauf unbezahlbar ist, entfällt.
-function aiRecover(ai,home){
-  const o=ai.o;
-  const goals=[];
-  if(ai.eco!=='erschoepft'&&!unitsOf('harvester',o).length&&!buildingsOf('refinery',o).some(r=>r.pendingHarv)) goals.push(chainCost(o,'harvester'));
-  if(ai.endgame&&!home.length) goals.push(chainCost(o,'unit'));
-  const need=goals.find(c=>c<=funds(o));
-  const rest=need===undefined?0:need-credits[o]-paidIn(o);
-  ai.recovering=rest>0;
-  if(!ai.recovering||gameTime-(ai.sellT||-99)<5) return;
-  const sp=entities.filter(b=>b.kind==='b'&&b.owner===o&&SPARE_BLD.includes(b.type)).map(b=>({b,v:Math.floor(bldValue(b.type)/2)})).sort((a,b)=>a.v-b.v);
-  const pick=sp.find(x=>x.v>=rest)||sp[sp.length-1];
+// Nächster ausführbarer Schritt der KI auf dem Weg, den auch canStillAct() sieht. Ziel: im Endspiel ohne Armee eine
+// Kampfeinheit, sonst ohne Sammler die Ernte. Aufträge, die auf Geld warten oder nicht zum Weg gehören, werden im
+// Endspiel abgebrochen (Rückerstattung); fehlt dann noch Geld, verkauft die KI ein nicht benötigtes Gebäude – das
+// kleinste, das den Fehlbetrag deckt, sonst das wertvollste. ai.plan beschreibt den Schritt (für stallInfo).
+function aiPlan(ai,home){
+  const o=ai.o, P=prod[o];
+  const harvNeeded=!ai.endgame&&!unitsOf('harvester',o).length&&!buildingsOf('refinery',o).some(r=>r.pendingHarv);
+  const goal=ai.endgame?(home.length?null:'unit'):harvNeeded?'harvest':null;
+  if(ai.endgame){
+    // Endspielbudget: keine Sammler, keine fremden Gebäudeaufträge, keine auf Geld wartenden Aufträge
+    const want=goal?bestRoute(o,goal):null;
+    for(const q of [P.building,P.infantry,P.vehicle]) for(const i of [...q]){
+      if(i.ready) continue;
+      // wartet auf Geld oder auf ein verlorenes Produktionsgebäude
+      const stalled=(i.status==='credits'&&!affordable(credits[o],costOf(i.type)-i.paid))||i.status==='nobld';
+      const foreign=i.type==='harvester'||(BUILDINGS[i.type]&&!(want&&want.build.includes(i.type)));
+      if(stalled||foreign) dequeue(i.type,o);
+    }
+  }
+  const r=goal?bestRoute(o,goal):null;
+  ai.route=r;
+  if(!r){
+    ai.recovering=false;
+    ai.plan=goal?'kein bezahlbarer Weg':home.length?'Angriff mit vorhandenen Einheiten':'normal';
+    return;
+  }
+  const step=r.build.length?r.build[0]:r.unit;
+  if(!step){
+    ai.recovering=false;
+    ai.plan='Ernte läuft';
+    return;
+  }
+  const short=costOf(step)-(credits[o]-committed(o));
+  ai.recovering=short>MONEY_EPS;
+  ai.plan=(BUILDINGS[step]?'baue ':'kaufe ')+step;
+  if(!ai.recovering) return;
+  // laufende, bezahlbare Aufträge erst fertig werden lassen
+  if(queueItems(o).some(i=>!i.ready&&i.status!=='credits')) return;
+  if(gameTime-(ai.sellT||-99)<3) return;
+  const sp=r.sell.slice().sort((a,b)=>sellValue(a)-sellValue(b));
+  const pick=sp.find(b=>sellValue(b)+MONEY_EPS>=short)||sp[sp.length-1];
   if(!pick) return;
   ai.sellT=gameTime;
-  sellBuilding(pick.b);
+  ai.plan='verkaufe '+pick.type+' für '+step;
+  sellBuilding(pick);
 }
-// Endspiel: Budget ist endlich. Keine Sammler, nur Gebäude der Einheitenkette (Kraftwerk, Kaserne), Rest abbrechen
-function aiEndgameBudget(ai){
-  const o=ai.o, P=prod[o];
-  if(ai.eco==='erschoepft') while(P.vehicle.some(i=>i.type==='harvester'&&!i.ready)) dequeue('harvester',o);
-  for(const i of [...P.building]) if(!i.ready&&!endgameBld(o).includes(i.type)) dequeue(i.type,o);
-}
-const endgameBld=o=>buildingsOf('power',o).length?buildingsOf('barracks',o).length?[]:['barracks']:['power','barracks'];
 function aiUpdate(ai,dt){
   ai.timer-=dt; if(ai.timer>0) return; ai.timer+=1;
   const o=ai.o, cfg=ai.cfg, P=prod[o], foe=1-o;
@@ -1936,7 +1987,6 @@ function aiUpdate(ai,dt){
     ai.eco=st;
     ai.endgame=end;
   }
-  if(ai.endgame) aiEndgameBudget(ai);
   if(P.building[0]&&P.building[0].ready){ const s=aiFindSpot(o,P.building[0].type); if(s) placeBuilding(P.building[0].type,s[0],s[1],o); else P.building.shift(); }
   const refs=buildingsOf('refinery',o), hasRef=refs.length>0, harvGoal=Math.ceil(refs.length*cfg.harvPerRef);
   const harv=unitsOf('harvester',o).length+refs.filter(r=>r.pendingHarv).length; // ausstehende Lieferungen zählen mit
@@ -1950,10 +2000,11 @@ function aiUpdate(ai,dt){
     for(const k of ai.orders){ count[k]=(count[k]||0)+1; if(buildingsOf(k,o).length<count[k]){ next=k; break; } }
     const pw=powerStats(o); if(pw.p-pw.u<(next?BUILDINGS[next].power<0?-BUILDINGS[next].power:0:0)+cfg.powerMargin&&next!=='power') next='power';
     if(!next&&credits[o]>2500&&buildingsOf('turret',o).length<cfg.turrets+3) next='turret';
-    if(!hqOf(o)||(ai.recovering&&next!=='power')) next=null; // beim Wiederaufbau nichts zurückkaufen
-    // Endspiel: nur die Einheitenkette, und nur voll bezahlbar
-    if(ai.endgame) next=endgameBld(o)[0]||null;
-    const afford=next&&(ai.endgame?credits[o]-committed(o)>=BUILDINGS[next].cost:credits[o]>BUILDINGS[next].cost*0.5);
+    // Wiederaufbau oder Endspiel: nur das Gebäude, das der geplante Weg als Nächstes braucht, und nur voll bezahlbar
+    const planned=ai.route&&ai.route.build[0];
+    if(ai.endgame||ai.recovering) next=planned||null;
+    if(!hqOf(o)) next=null;
+    const afford=next&&(ai.endgame||ai.recovering?affordable(credits[o]-committed(o),BUILDINGS[next].cost):credits[o]>BUILDINGS[next].cost*0.5);
     if(next&&reqMet(next,o)&&afford) enqueue(next,o);
   }
   aiScout(ai);
@@ -1961,24 +2012,24 @@ function aiUpdate(ai,dt){
     const want=threat?'defense':'production'; if(PRIO[o][0]!==want) setPriority(o,want); }
   const army=entities.filter(e=>e.owner===o&&e.kind==='u'&&e.type!=='harvester'&&!e.scouting);
   const home=army.filter(e=>!aiBusy(e));
-  aiRecover(ai,home);
-  // Wirtschaft zuerst: Sammler ersetzen (nicht ohne erreichbares Erz)
-  if(ai.eco!=='erschoepft'&&buildingsOf('factory',o).length&&hasRef&&harv<harvGoal&&!P.vehicle.some(i=>i.type==='harvester')) enqueue('harvester',o);
+  aiPlan(ai,home);
+  // Wirtschaft zuerst: Sammler ersetzen – nur mit Erz und bezahlbarer Lieferkette (nicht erschöpft, nicht zusammengebrochen)
+  if(!ai.endgame&&buildingsOf('factory',o).length&&hasRef&&harv<harvGoal&&!P.vehicle.some(i=>i.type==='harvester')) enqueue('harvester',o);
   const armyCap=Math.round(cfg.waveCap*1.6)+4, armyFull=army.length>=armyCap;
   // Endspiel: keine Rücklage, aber nur voll bezahlbare Aufträge (Credits abzüglich offener Restkosten)
   const spare=armyFull?-1e9:ai.endgame?credits[o]-committed(o):credits[o]-cfg.reserve;
   if(ai.endgame){
     const F=FACTIONS[FACTION[o]];
-    if(buildingsOf('factory',o).length&&!P.vehicle.length&&spare>=UNITS[F.tank].cost) enqueue(F.tank,o);
+    if(buildingsOf('factory',o).length&&!P.vehicle.length&&affordable(spare,UNITS[F.tank].cost)) enqueue(F.tank,o);
   }
   else if(buildingsOf('factory',o).length&&P.vehicle.length<(FACTION[o]==='schwarm'?2:1)&&spare>(FACTION[o]==='schwarm'?600:800)&&gameTime>120&&harv>=Math.min(2,harvGoal)&&srand()<cfg.tankShare+0.5){ const F=FACTIONS[FACTION[o]], sp=buildingsOf('techcenter',o).length&&srand()<(cfg.special||0.3); enqueue(sp?F.special:F.tank,o); }
   const spareInf=ai.endgame?credits[o]-committed(o):spare; // nach einem eben bestellten Fahrzeug neu gerechnet
-  if(buildingsOf('barracks',o).length&&P.infantry.length<1&&spareInf>=UNITS.rifle.cost&&gameTime>45){
+  if(buildingsOf('barracks',o).length&&P.infantry.length<1&&affordable(spareInf,UNITS.rifle.cost)&&gameTime>45){
     // Konter-Komposition: gegen viele Fahrzeuge mehr Raketen
     const foeVeh=known(ai,r=>r.type==='tank'||r.type==='ltank'||r.type==='raider'||r.type==='artillery').length, foeInf=known(ai,r=>isInf(r.type)).length;
     const pRocket=cfg.focus?(foeVeh>foeInf/2?0.65:0.3):0.4;
     let t=srand()<pRocket?'rocket':'rifle';
-    if(ai.endgame&&UNITS[t].cost>spareInf) t='rifle'; // knappes Budget: die bezahlbare Einheit
+    if(ai.endgame&&!affordable(spareInf,UNITS[t].cost)) t='rifle'; // knappes Budget: die bezahlbare Einheit
     enqueue(t,o);
   }
   // Früher Spähtrupp: kleine, verkraftbare Begegnung lange vor der ersten Welle

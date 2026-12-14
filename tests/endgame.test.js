@@ -167,3 +167,73 @@ test('T10: Unentschieden-Countdown läuft nach Speichern und Laden weiter',async
   assert.ok(r.before>0); assert.strictEqual(r.after,r.before); assert.strictEqual(r.res,'draw');
   assert.deepStrictEqual(errs,[]); await p.close();
 });
+
+// ===== Re-Review 0.4 Teil 1: gemeinsamer nächster Schritt (T11–T17) =====
+test('T11: nur Hauptquartier und genau 800 Credits – Kraftwerk, Kaserne und erste Einheit werden fertig',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ const has=setup(G,{ai:true,cr:[0,800]}); G.step(200);
+    return {power:has(1,'power'),barracks:has(1,'barracks'),rifles:has(1,'rifle'),cr:G.credits[1],plan:G.AIS[1].plan};});
+  assert.strictEqual(r.power,1); assert.strictEqual(r.barracks,1);
+  assert.ok(r.rifles>=1,'keine Einheit, Credits '+r.cr+', Plan '+r.plan);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T12: Erz da, Sammler unbezahlbar (200 Credits) – kein blockierender Sammlerauftrag, Geld geht in Einheiten',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B)=>{ const has=setup(G,{ai:true,bld1:B,cr:[0,200]});
+    for(let x=54;x<59;x++) G.ore[66*80+x]=100; // 500 erreichbares Erz neben der Raffinerie
+    G.step(12); const eco=G.econState(1); let harvQ=0;
+    for(let i=0;i<100;i++){ G.step(1); harvQ=Math.max(harvQ,G.prod[1].vehicle.filter(x=>x.type==='harvester').length); }
+    return {eco,harvQ,combat:G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester').length};},null);
+  assert.strictEqual(r.eco,'zusammengebrochen'); assert.strictEqual(r.harvQ,0,'Sammler bestellt');
+  assert.ok(r.combat>=2,'nur '+r.combat+' Einheiten aus 200 Credits');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T13: unbezahlbarer laufender Auftrag (300) bei 100 Credits – Rückerstattung und bezahlbare Alternative',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B)=>{ const has=setup(G,{ai:true,bld1:B,cr:[0,0]}); G.step(50); // nach 45 s darf die KI Infanterie bestellen; vorher kein Geld
+    G.credits[1]=100; G.prod[1].infantry.length=0; G.enqueue('rocket',1); G.step(60);
+    return {rocket:has(1,'rocket'),rifle:has(1,'rifle'),q:G.prod[1].infantry.map(i=>i.type+':'+Math.round(i.paid))};},null);
+  assert.strictEqual(r.rocket,0); assert.ok(r.rifle>=1,'keine Alternative gebaut, Warteschlange '+r.q.join(','));
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T14: leere Erzkarte, Kaserne und verkaufbare Raffinerie – kein Unentschieden',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[0,0]}); for(const [k,x,y] of [['power',14,9],['barracks',14,12],['refinery',17,9]]) G.addBuilding(k,x,y,0);
+    const act=G.canStillAct(0); G.step(420); return {act,res:G.endResult,draw:G.stallInfo().drawIn};});
+  assert.strictEqual(r.act,true); assert.strictEqual(r.res,null); assert.strictEqual(r.draw,null);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T15: voller Sammler ohne Raffinerie und ohne Geld – Wirtschaft zusammengebrochen, Partie entscheidungslos',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[0,0]}); const h=G.addUnit('harvester',16*32+16,16*32+16,0); h.cargo=500;
+    for(let x=20;x<24;x++) G.ore[20*80+x]=500;
+    return {eco:G.econState(0),act:G.canStillAct(0)};});
+  assert.strictEqual(r.eco,'zusammengebrochen'); assert.strictEqual(r.act,false);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T16: letztes Erz abgeerntet, Sammler mit Ladung unterwegs – Einnahmen zählen noch',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[0,0]}); G.addBuilding('power',14,9,0); G.addBuilding('refinery',17,9,0);
+    for(const h of G.entities().filter(e=>e.type==='harvester'&&e.owner===0)) G.removeEntity(h);
+    const h=G.addUnit('harvester',24*32+16,24*32+16,0); h.cargo=300;
+    return {eco:G.econState(0),act:G.canStillAct(0)};});
+  assert.notStrictEqual(r.eco,'erschoepft'); assert.notStrictEqual(r.eco,'zusammengebrochen'); assert.strictEqual(r.act,true);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T17: mehrere angefangene Aufträge, dann versiegt das Einkommen – mindestens eine Einheit wird fertig, nichts hängt',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B)=>{ const has=setup(G,{ai:true,bld1:B,cr:[0,0]}); G.step(50);
+    G.credits[1]=700; for(const k of ['tank','ltank','rocket','turret','power']) G.enqueue(k,1); G.step(3);
+    G.step(120);
+    const stuck=[...G.prod[1].building,...G.prod[1].infantry,...G.prod[1].vehicle].filter(i=>!i.ready);
+    return {combat:G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester').length,stuck:stuck.map(i=>i.type+':'+Math.round(i.paid)),cr:Math.round(G.credits[1])};},null);
+  assert.ok(r.combat>=1,'keine Einheit fertig'); assert.deepStrictEqual(r.stuck,[],'hängende Aufträge');
+  assert.ok(r.cr<100,'Restbudget ungenutzt: '+r.cr);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
