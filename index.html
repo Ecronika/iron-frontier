@@ -1096,11 +1096,12 @@ function freeSpotNear(bd,maxR=3){
 // gerade hat (vorne nach vorne, links nach links): so kreuzen sich die Wege nicht und die Gruppe staut sich weniger.
 function formation(units,tx,ty,fn){
   const n=Math.ceil(Math.sqrt(units.length));
-  const slots=units.map((u,i)=>[tx+i%n-Math.floor(n/2),ty+Math.floor(i/n)-Math.floor(n/2)]);
+  let slots=units.map((u,i)=>[tx+i%n-Math.floor(n/2),ty+Math.floor(i/n)-Math.floor(n/2)]);
   if(units.length<2){
     units.forEach((u,i)=>fn(u,slots[i][0],slots[i][1]));
     return;
   }
+  slots=fitSlots(slots,tx,ty);
   let cx=0,cy=0;
   for(const u of units){
     cx+=u.x/T;
@@ -1127,6 +1128,34 @@ function formation(units,tx,ty,fn){
     ru.forEach((x,j)=>fn(x.u,rs[j].t[0],rs[j].t[1]));
   }
 }
+// Geländeprüfung der Formationsplätze: Ein Platz taugt, wenn er begehbar ist und sein Weg zum Gruppenziel nicht viel
+// länger ist als die Luftlinie (sonst liegt er z. B. hinter Fels). Untaugliche Plätze werden durch die nächstgelegenen
+// freien Felder nach tatsächlicher Wegstrecke ersetzt; das Suchfenster wächst, bis genug Plätze gefunden sind.
+function fitSlots(slots,tx,ty){
+  const inMap=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH;
+  let starts=passable(tx,ty)?[[tx,ty]]:[];
+  for(let r=1;!starts.length&&r<6;r++) for(let y=ty-r;y<=ty+r;y++) for(let x=tx-r;x<=tx+r;x++) if(inMap(x,y)&&passable(x,y)) starts.push([x,y]);
+  if(!starts.length) return slots;
+  const d=distField(starts);
+  const ok=(x,y)=>inMap(x,y)&&passable(x,y)&&d[y*MW+x]<=1.5*Math.hypot(x-tx,y-ty)+2;
+  const keep=slots.filter(([x,y])=>ok(x,y));
+  if(keep.length===slots.length) return slots;
+  const used=new Set(keep.map(([x,y])=>x+','+y));
+  // erst nur Plätze, die dieselbe Geländeprüfung bestehen; ist das Fenster ausgeschöpft, jeder erreichbare Platz
+  for(const strict of [true,false]) for(let r=1;keep.length<slots.length&&r<MW;r++){
+    const c=[];
+    for(let y=ty-r;y<=ty+r;y++) for(let x=tx-r;x<=tx+r;x++) if(inMap(x,y)&&!used.has(x+','+y)&&d[y*MW+x]<Infinity&&passable(x,y)&&(!strict||ok(x,y))) c.push([x,y]);
+    if(c.length<slots.length-keep.length&&r<MW-1) continue;
+    c.sort((a,b)=>d[a[1]*MW+a[0]]-d[b[1]*MW+b[0]]||Math.hypot(a[0]-tx,a[1]-ty)-Math.hypot(b[0]-tx,b[1]-ty));
+    for(const p of c){
+      if(keep.length>=slots.length) break;
+      keep.push(p);
+      used.add(p[0]+','+p[1]);
+    }
+  }
+  for(let i=0;keep.length<slots.length;i++) keep.push(slots[i]); // kein Platz mehr: alte Plätze, der Weg endet am nächsten erreichbaren Feld
+  return keep;
+}
 // Fahrtempo in Pixel je Sekunde (Schwarm-Tempo nur für Kampffahrzeuge)
 const unitSpeed=u=>UNITS[u.type].speed*60*(FACTION[u.owner]==='schwarm'&&!isInf(u.type)&&u.type!=='harvester'?1.2:1);
 // Spieler-Gruppen fahren geschlossen: gemischte, beieinanderstehende Gruppen im Tempo der langsamsten Einheit
@@ -1147,19 +1176,143 @@ function groupSpeed(units){
 // ===================== Stillstandserkennung =====================
 // Technisch festgefahrene Partie: Gebäudebestand seit 5 min unverändert und seit 2 min kein Schaden.
 // stallInfo() nennt dazu mögliche Ursachen (Spieltests werten das aus; nicht im Spielstand, beginnt nach dem Laden neu).
-const STALL={bld:0,dmg:0,ore:[0,0],sig:''};
+const STALL={bld:0,dmg:0,ore:[0,0],sig:'',draw:null};
+const DRAW_WAIT=60; // so lange muss die Partie unentscheidbar bleiben, bevor sie unentschieden endet
 function stallTick(){
   const sig=entities.filter(e=>e.kind==='b'&&!e.dead).map(e=>e.id+':'+e.owner).join(',');
   if(sig!==STALL.sig){
     STALL.sig=sig;
     STALL.bld=gameTime;
   }
+  drawTick();
 }
 function stallReset(){
   STALL.bld=gameTime;
   STALL.dmg=gameTime;
   STALL.ore=[gameTime,gameTime];
   STALL.sig='';
+  STALL.draw=null;
+}
+// Erz, das Sammler der Seite o noch erreichen können (Erz wächst nicht nach). Gemessen ab Raffinerien und Sammlern,
+// ohne beides ab dem Hauptquartier (dort entstünde eine neue Raffinerie).
+function reachableOre(o){
+  const st=[];
+  for(const e of entities) if(e.owner===o&&!e.dead){
+    if(e.kind==='b'&&e.type==='refinery') st.push(...dockSpots(e));
+    else if(e.type==='harvester') st.push(tileOf(e));
+  }
+  if(!st.length){
+    const b=hqOf(o);
+    if(!b) return 0;
+    st.push(...dockSpots(b));
+  }
+  const d=distField(st);
+  let s=0;
+  for(let i=0;i<ore.length;i++) if(ore[i]>0&&d[i]!==Infinity) s+=ore[i];
+  return s;
+}
+// ===================== Handlungsoptionen und nächster Schritt =====================
+// Eine gemeinsame Planung für Wirtschaftslage, KI und Unentschieden: Welche Wege führen von hier zu einer Kampfeinheit
+// bzw. zu laufender Ernte, was kosten sie noch, und welche Mittel stehen dafür bereit? Die KI führt genau den Weg aus,
+// den canStillAct() als möglich erkennt.
+const MONEY_EPS=0.001;
+const affordable=(avail,cost)=>avail+MONEY_EPS>=cost; // Teilzahlungen erzeugen Rundungsreste (z. B. 99,99999999)
+const queueItems=o=>[...prod[o].building,...prod[o].infantry,...prod[o].vehicle];
+const costOf=k=>(UNITS[k]||BUILDINGS[k]).cost;
+const paidIn=o=>queueItems(o).reduce((s,i)=>s+i.paid,0);
+const committed=o=>queueItems(o).reduce((s,i)=>s+(i.ready?0:costOf(i.type)-i.paid),0); // noch offene Restkosten
+const sellValue=b=>Math.floor(bldValue(b.type)/2);
+const cheapUnit=(o,from)=>Object.keys(UNITS).filter(k=>UNITS[k].from===from&&UNITS[k].dmg&&facOK(k,o)&&!UNITS[k].tech).sort((a,b)=>UNITS[a].cost-UNITS[b].cost)[0];
+// Verkäuflich ist jedes Gebäude außer dem Hauptquartier und je einem Gebäude der Typen, die der Weg braucht
+function sellable(o,keep){
+  const kept={}, out=[];
+  for(const b of entities) if(b.kind==='b'&&b.owner===o&&!b.dead&&b.type!=='hq'){
+    if(keep.includes(b.type)&&!kept[b.type]){
+      kept[b.type]=true;
+      continue;
+    }
+    out.push(b);
+  }
+  return out;
+}
+// Erz, das noch Geld bringen kann: erreichbare Felder oder Ladung, die ein Sammler noch trägt
+const oreLeft=o=>reachableOre(o)>0||unitsOf('harvester',o).some(h=>h.cargo>0);
+// Wege zum Ziel 'unit' (Kampfeinheit) bzw. 'harvest' (laufende Ernte): zu bauende Gebäude, zu kaufende Einheit,
+// Gebäude, die stehen bleiben müssen. Fertige, noch nicht platzierte Gebäude zählen als vorhanden.
+function routes(o){
+  const has=k=>buildingsOf(k,o).length>0||prod[o].building.some(i=>i.type===k&&i.ready);
+  const pw=has('power')?[]:['power'];
+  const R=[
+    {goal:'unit',build:has('barracks')?[]:[...pw,'barracks'],unit:cheapUnit(o,'barracks')},
+    {goal:'unit',build:has('factory')?[]:[...pw,...(has('refinery')?[]:['refinery']),'factory'],unit:cheapUnit(o,'factory')},
+  ];
+  if(oreLeft(o)){
+    const harv=unitsOf('harvester',o).length>0||buildingsOf('refinery',o).some(r=>r.pendingHarv);
+    if(has('refinery')&&harv) R.push({goal:'harvest',build:[],unit:null,keep:['refinery']});
+    else {
+      // eine neue Raffinerie bringt ihren Sammler mit
+      R.push({goal:'harvest',build:[...pw,'refinery'],unit:null});
+      if(has('refinery')&&has('factory')) R.push({goal:'harvest',build:[],unit:'harvester',keep:['refinery']});
+    }
+  }
+  const hq=buildingsOf('hq',o).length>0;
+  const queued=queueItems(o).filter(i=>!i.ready);
+  const oreVal=R.length>2?reachableOre(o)+unitsOf('harvester',o).reduce((s,h)=>s+h.cargo,0):0;
+  for(const r of R){
+    // Stehen bleiben muss nur, was der Weg noch braucht: Voraussetzungen der zu bauenden Gebäude und das Produktionsgebäude
+    // der Einheit (eine vorhandene Kaserne produziert auch ohne Kraftwerk, nur langsamer)
+    r.keep=[...new Set([...(r.keep||[]),...r.build.flatMap(k=>BUILDINGS[k].req||[]),...(r.unit?[UNITS[r.unit].from]:[])])];
+    r.cost=r.build.length&&!hq?Infinity:r.build.reduce((s,k)=>s+BUILDINGS[k].cost,0)+(r.unit?UNITS[r.unit].cost:0);
+    // davon schon in angefangene Aufträge des Wegs gezahlt (ein halb bezahlter Sammler ist näher als eine neue Raffinerie)
+    r.left=r.cost-queued.filter(i=>r.build.includes(i.type)||i.type===r.unit).reduce((s,i)=>s+i.paid,0);
+    // Ernte lohnt nur, wenn das erreichbare Erz die noch offenen Kosten wieder einbringt (sonst nur Gebäude verkauft)
+    if(r.goal==='harvest'&&r.left>oreVal) r.cost=r.left=Infinity;
+    r.sell=sellable(o,r.keep);
+    r.budget=credits[o]+paidIn(o)+r.sell.reduce((s,b)=>s+sellValue(b),0);
+  }
+  return R;
+}
+// Günstigster bezahlbarer Weg zum Ziel (null: keiner)
+function bestRoute(o,goal){
+  let best=null;
+  for(const r of routes(o)) if(r.goal===goal&&affordable(r.budget,r.cost)&&(!best||r.left<best.left)) best=r;
+  return best;
+}
+// Wirtschaftslage: normal · stockend (seit 60 s keine Lieferung, Ernte aber möglich: Wirtschaft wiederherstellen)
+// · zusammengebrochen (Erz vorhanden, aber keine bezahlbare Lieferkette aus Sammler und Raffinerie) · erschöpft (kein Erz mehr, endgültig)
+function econState(o){
+  if(!oreLeft(o)) return 'erschoepft';
+  if(!bestRoute(o,'harvest')) return 'zusammengebrochen';
+  return gameTime-STALL.ore[o]>=60?'stockend':'normal';
+}
+// Feindgebäude, die neue Einheiten von der eigenen Basis aus erreichen könnten
+function reachFromBase(o){
+  const st=[];
+  for(const b of entities) if(b.kind==='b'&&b.owner===o&&!b.dead) st.push(...dockSpots(b));
+  if(!st.length) return 0;
+  const d=distField(st);
+  return entities.filter(b=>b.kind==='b'&&b.owner!==o&&!b.dead&&dockSpots(b).some(([x,y])=>d[y*MW+x]!==Infinity)).length;
+}
+// Kann Seite o die Partie noch beeinflussen? Im Zweifel ja (ein falsches Unentschieden wiegt schwerer als ein spätes):
+// Einheiten erreichen ein Feindgebäude, oder die Basis erreicht eins und ein Weg zu einer Kampfeinheit bzw. zur Ernte ist bezahlbar.
+function canStillAct(o){
+  if(reachableEnemyBuildings(o)>0) return true;
+  if(!reachFromBase(o)) return false;
+  return !!(bestRoute(o,'unit')||bestRoute(o,'harvest'));
+}
+// Unentschieden: Stillstand erkannt und keine Seite kann noch etwas ändern – nach DRAW_WAIT Sekunden endet die Partie
+function drawTick(){
+  if(gameOver||!started) return;
+  const stuck=gameTime-STALL.bld>=300&&gameTime-STALL.dmg>=120&&!canStillAct(0)&&!canStillAct(1);
+  if(!stuck){
+    STALL.draw=null;
+    return;
+  }
+  if(STALL.draw===null){
+    STALL.draw=gameTime;
+    flash('Keine Seite kann die Partie noch entscheiden – Unentschieden in '+DRAW_WAIT+' s','alert');
+  }
+  if(gameTime-STALL.draw>=DRAW_WAIT) endGame('draw');
 }
 // Feindgebäude, an die Kampfeinheiten der Seite o heranfahren können (begehbares Nachbarfeld erreichbar)
 function reachableEnemyBuildings(o){
@@ -1176,6 +1329,10 @@ function stallInfo(){
     repaths:moveStats.map(m=>m.repath),aborts:moveStats.map(m=>m.abort),pathFails:[...pathFails],reachable:[0,1].map(reachableEnemyBuildings),
     // KI: wie viele lebende Feindgebäude sie kennt (Aufklärung) – 0 bei erreichbaren Gebäuden heißt: sie sucht nicht
     known:[0,1].map(o=>AIS[o]?[...AIS[o].intel.values()].filter(r=>r.kind==='b'&&r.ent&&!r.ent.dead).length:null)};
+  info.eco=[0,1].map(econState);
+  info.plan=[0,1].map(o=>AIS[o]?AIS[o].plan||null:null); // nächster Schritt der KI
+  info.canAct=[0,1].map(canStillAct);
+  info.drawIn=STALL.draw===null?null:Math.max(0,Math.round(DRAW_WAIT-(t-STALL.draw)));
   info.stalled=info.sinceBuildings>=300&&info.sinceDamage>=120;
   info.reasons=[];
   if(info.stalled){
@@ -1687,6 +1844,23 @@ function frontier(ai,fromX,fromY,awayFromHome){
     if(sc<bs){ bs=sc; best=[x,y]; } }
   return best;
 }
+// Suchmuster, wenn alles erkundet ist, aber kein Feindgebäude bekannt: Rasterpunkte reihum, beginnend nahe der
+// gespiegelten eigenen Basis (dort liegt meist der Gegner); gerade sichtbare Punkte werden übersprungen
+function searchPoint(ai){
+  const hq=hqOf(ai.o); if(!hq) return null;
+  if(!ai.sweepPts){
+    const ex=MW-1-hq.tx, ey=MH-1-hq.ty, pts=[];
+    for(let y=3;y<MH;y+=6) for(let x=3;x<MW;x+=6) if(walk(x,y)) pts.push([x,y]);
+    ai.sweepPts=pts.sort((a,b)=>Math.hypot(a[0]-ex,a[1]-ey)-Math.hypot(b[0]-ex,b[1]-ey));
+  }
+  const P=ai.sweepPts;
+  for(let i=0;i<P.length;i++){
+    ai.sweep=((ai.sweep||0)+1)%P.length;
+    const [x,y]=P[ai.sweep];
+    if(!VIS[ai.o][y*MW+x]) return [x,y];
+  }
+  return null;
+}
 function aiScout(ai){
   const cfg=ai.cfg;
   if(ai.scout&&ai.scout.dead){
@@ -1764,14 +1938,76 @@ function aiFindSpot(o,type){
   if(type==='turret') cands.sort((a,b)=>Math.hypot(a[0]-foe.tx,a[1]-foe.ty)-Math.hypot(b[0]-foe.tx,b[1]-foe.ty));
   return cands.length?cands[Math.floor(srand()*Math.min(3,cands.length))]:null;
 }
+// Nächster ausführbarer Schritt der KI auf dem Weg, den auch canStillAct() sieht. Ziel: im Endspiel ohne Armee eine
+// Kampfeinheit, sonst ohne Sammler die Ernte. Aufträge ohne Produktionsgebäude werden immer abgebrochen; Aufträge, die
+// auf Geld warten und nicht zum Weg gehören, im Wiederaufbau ebenfalls, im Endspiel alle wartenden und fremden
+// (Rückerstattung). Fehlt dann noch Geld, verkauft die KI ein nicht benötigtes Gebäude – das kleinste, das den
+// Fehlbetrag deckt, sonst das wertvollste; Kraftwerke erst zuletzt. ai.plan beschreibt den Schritt (für stallInfo).
+function aiPlan(ai,home){
+  const o=ai.o, P=prod[o];
+  const harvNeeded=!ai.endgame&&!unitsOf('harvester',o).length&&!buildingsOf('refinery',o).some(r=>r.pendingHarv);
+  const goal=ai.endgame?(home.length?null:'unit'):harvNeeded?'harvest':null;
+  if(goal||ai.endgame){
+    const want=goal?bestRoute(o,goal):null;
+    for(const q of [P.building,P.infantry,P.vehicle]) for(const i of [...q]){
+      if(i.ready) continue;
+      const nobld=i.status==='nobld'; // gebundenes Geld, das ohne Produktionsgebäude nie zurückkommt
+      const waits=i.status==='credits'&&!affordable(credits[o],costOf(i.type)-i.paid);
+      const onRoute=want&&(want.build.includes(i.type)||want.unit===i.type);
+      const foreign=ai.endgame?i.type==='harvester'||(BUILDINGS[i.type]&&!onRoute):!onRoute;
+      if(nobld||(waits&&(ai.endgame||foreign))||(ai.endgame&&foreign)) dequeue(i.type,o);
+    }
+  }
+  const r=goal?bestRoute(o,goal):null;
+  ai.route=r;
+  if(!r){
+    ai.recovering=false;
+    ai.plan=goal?'kein bezahlbarer Weg':home.length?'Angriff mit vorhandenen Einheiten':'normal';
+    return;
+  }
+  const step=r.build.length?r.build[0]:r.unit;
+  if(!step){
+    ai.recovering=false;
+    ai.plan='Ernte läuft';
+    return;
+  }
+  // Fehlbetrag: alle offenen Restkosten plus der Schritt, falls er noch nicht in Auftrag ist
+  const inQueue=queueItems(o).some(i=>!i.ready&&i.type===step);
+  const short=committed(o)+(inQueue?0:costOf(step))-credits[o];
+  ai.recovering=short>MONEY_EPS;
+  ai.plan=(BUILDINGS[step]?'baue ':'kaufe ')+step;
+  if(!ai.recovering) return;
+  // laufende, bezahlbare Aufträge erst fertig werden lassen
+  if(queueItems(o).some(i=>!i.ready&&i.status!=='credits'&&i.status!=='nobld')) return;
+  if(gameTime-(ai.sellT||-99)<3) return;
+  // energetisch nachteilige Verkäufe nur als letzte Möglichkeit
+  const pool=r.sell.some(b=>b.type!=='power')?r.sell.filter(b=>b.type!=='power'):r.sell;
+  const sp=pool.slice().sort((a,b)=>sellValue(a)-sellValue(b));
+  const pick=sp.find(b=>sellValue(b)+MONEY_EPS>=short)||sp[sp.length-1];
+  if(!pick) return;
+  ai.sellT=gameTime;
+  ai.plan='verkaufe '+pick.type+' für '+step;
+  sellBuilding(pick);
+  // Aufträge, denen der Verkauf das Produktionsgebäude nimmt, sofort zurückerstatten
+  for(const i of queueItems(o)) if(!i.ready&&!reqMet(i.type,o)) dequeue(i.type,o);
+}
 function aiUpdate(ai,dt){
   ai.timer-=dt; if(ai.timer>0) return; ai.timer+=1;
   const o=ai.o, cfg=ai.cfg, P=prod[o], foe=1-o;
+  // Wirtschaftslage alle 10 s; Endspiel bei erschöpftem Erz oder zusammengebrochener Wirtschaft
+  if(gameTime-(ai.ecoT||-99)>=10){
+    ai.ecoT=gameTime;
+    const st=econState(o);
+    const end=st==='erschoepft'||st==='zusammengebrochen';
+    if(end&&!ai.endgame&&foe===0) flash('Der Gegner hat keine Einnahmen mehr und setzt alles auf eine Karte');
+    ai.eco=st;
+    ai.endgame=end;
+  }
   if(P.building[0]&&P.building[0].ready){ const s=aiFindSpot(o,P.building[0].type); if(s) placeBuilding(P.building[0].type,s[0],s[1],o); else P.building.shift(); }
   const refs=buildingsOf('refinery',o), hasRef=refs.length>0, harvGoal=Math.ceil(refs.length*cfg.harvPerRef);
   const harv=unitsOf('harvester',o).length+refs.filter(r=>r.pendingHarv).length; // ausstehende Lieferungen zählen mit
   // Reparatur: Kraftwerke & Produktion zuerst, sonst nur bei genug Reserve
-  if(cfg.repair) for(const b of entities) if(b.owner===o&&b.kind==='b'&&b.hp<b.max*0.7){
+  if(cfg.repair&&!ai.endgame) for(const b of entities) if(b.owner===o&&b.kind==='b'&&b.hp<b.max*0.7){
     const vital=b.type==='power'||b.type==='hq'||b.type==='factory'; if(vital||credits[o]>cfg.reserve+200) b.repairing=true; }
   // Energiekrise: sofort Kraftwerk vorziehen
   if(lowPower(o)&&P.building[0]&&P.building[0].type!=='power'&&!P.building[0].ready&&P.building[0].paid<50){ dequeue(P.building[0].type,o); }
@@ -1780,24 +2016,40 @@ function aiUpdate(ai,dt){
     for(const k of ai.orders){ count[k]=(count[k]||0)+1; if(buildingsOf(k,o).length<count[k]){ next=k; break; } }
     const pw=powerStats(o); if(pw.p-pw.u<(next?BUILDINGS[next].power<0?-BUILDINGS[next].power:0:0)+cfg.powerMargin&&next!=='power') next='power';
     if(!next&&credits[o]>2500&&buildingsOf('turret',o).length<cfg.turrets+3) next='turret';
+    // Wiederaufbau oder Endspiel: nur das Gebäude, das der geplante Weg als Nächstes braucht, und nur voll bezahlbar
+    const planned=ai.route&&ai.route.build[0];
+    // fehlt der Sammler bei vorhandener Fabrik, hat sein Kauf Vorrang vor zusätzlichen Gebäuden (K12)
+    const harvFirst=!ai.endgame&&!harv&&hasRef&&buildingsOf('factory',o).length>0;
+    const strict=ai.endgame||ai.recovering||harvFirst;
+    if(strict) next=planned||null;
     if(!hqOf(o)) next=null;
-    if(next&&reqMet(next,o)&&credits[o]>BUILDINGS[next].cost*0.5) enqueue(next,o);
+    const afford=next&&(strict?affordable(credits[o]-committed(o),BUILDINGS[next].cost):credits[o]>BUILDINGS[next].cost*0.5);
+    if(next&&reqMet(next,o)&&afford) enqueue(next,o);
   }
   aiScout(ai);
   if(cfg.targeting!=='near'){ const hq=hqOf(o); const threat=hq&&[...ai.intel.values()].some(r=>r.kind==='u'&&gameTime-r.t<10&&Math.hypot(r.x-hq.x,r.y-hq.y)<18*T);
     const want=threat?'defense':'production'; if(PRIO[o][0]!==want) setPriority(o,want); }
   const army=entities.filter(e=>e.owner===o&&e.kind==='u'&&e.type!=='harvester'&&!e.scouting);
   const home=army.filter(e=>!aiBusy(e));
-  // Wirtschaft zuerst: Sammler ersetzen
-  if(buildingsOf('factory',o).length&&hasRef&&harv<harvGoal&&!P.vehicle.some(i=>i.type==='harvester')) enqueue('harvester',o);
+  aiPlan(ai,home);
+  // Wirtschaft zuerst: Sammler ersetzen – nur mit Erz und bezahlbarer Lieferkette (nicht erschöpft, nicht zusammengebrochen)
+  if(!ai.endgame&&buildingsOf('factory',o).length&&hasRef&&harv<harvGoal&&!P.vehicle.some(i=>i.type==='harvester')) enqueue('harvester',o);
   const armyCap=Math.round(cfg.waveCap*1.6)+4, armyFull=army.length>=armyCap;
-  const spare=armyFull?-1e9:credits[o]-cfg.reserve;
-  if(buildingsOf('factory',o).length&&P.vehicle.length<(FACTION[o]==='schwarm'?2:1)&&spare>(FACTION[o]==='schwarm'?600:800)&&gameTime>120&&harv>=Math.min(2,harvGoal)&&srand()<cfg.tankShare+0.5){ const F=FACTIONS[FACTION[o]], sp=buildingsOf('techcenter',o).length&&srand()<(cfg.special||0.3); enqueue(sp?F.special:F.tank,o); }
-  if(buildingsOf('barracks',o).length&&P.infantry.length<1&&spare>100&&gameTime>45){
+  // Endspiel: keine Rücklage, aber nur voll bezahlbare Aufträge (Credits abzüglich offener Restkosten)
+  const spare=armyFull?-1e9:ai.endgame?credits[o]-committed(o):credits[o]-cfg.reserve;
+  if(ai.endgame){
+    const F=FACTIONS[FACTION[o]];
+    if(buildingsOf('factory',o).length&&!P.vehicle.length&&affordable(spare,UNITS[F.tank].cost)) enqueue(F.tank,o);
+  }
+  else if(buildingsOf('factory',o).length&&P.vehicle.length<(FACTION[o]==='schwarm'?2:1)&&spare>(FACTION[o]==='schwarm'?600:800)&&gameTime>120&&harv>=Math.min(2,harvGoal)&&srand()<cfg.tankShare+0.5){ const F=FACTIONS[FACTION[o]], sp=buildingsOf('techcenter',o).length&&srand()<(cfg.special||0.3); enqueue(sp?F.special:F.tank,o); }
+  const spareInf=ai.endgame?credits[o]-committed(o):spare; // nach einem eben bestellten Fahrzeug neu gerechnet
+  if(buildingsOf('barracks',o).length&&P.infantry.length<1&&affordable(spareInf,UNITS.rifle.cost)&&gameTime>45){
     // Konter-Komposition: gegen viele Fahrzeuge mehr Raketen
     const foeVeh=known(ai,r=>r.type==='tank'||r.type==='ltank'||r.type==='raider'||r.type==='artillery').length, foeInf=known(ai,r=>isInf(r.type)).length;
     const pRocket=cfg.focus?(foeVeh>foeInf/2?0.65:0.3):0.4;
-    enqueue(srand()<pRocket?'rocket':'rifle',o);
+    let t=srand()<pRocket?'rocket':'rifle';
+    if(ai.endgame&&!affordable(spareInf,UNITS[t].cost)) t='rifle'; // knappes Budget: die bezahlbare Einheit
+    enqueue(t,o);
   }
   // Früher Spähtrupp: kleine, verkraftbare Begegnung lange vor der ersten Welle
   if(!ai.probed&&gameTime>cfg.probeAt){
@@ -1812,8 +2064,10 @@ function aiUpdate(ai,dt){
       formation(rd,d[0],d[1],(u,x,y)=>command(u,{k:'raid',x,y})); } }
   // Angriffswellen: höchstens ai.wave Einheiten (gemischt), Rest bleibt als Verteidigungsreserve.
   // Ziele stammen nur aus dem Gedächtnis: die Welle rückt per Angriffsmarsch zum zuletzt bekannten Ort vor.
-  const reserve=Math.max(2,Math.ceil(ai.wave*0.5));
-  if(gameTime>cfg.firstAttack&&home.length>=ai.wave+reserve&&gameTime-ai.lastAttack>cfg.interval){
+  // Endspiel: ohne dauerhaftes Einkommen wächst die Armee nicht mehr – Mindestgröße und Reserve entfallen, alle freien Einheiten greifen an
+  const reserve=ai.endgame?0:Math.max(2,Math.ceil(ai.wave*0.5));
+  const minWave=ai.endgame?1:ai.wave;
+  if(gameTime>cfg.firstAttack&&home.length>=minWave+reserve&&gameTime-ai.lastAttack>cfg.interval){
     const hq=hqOf(o)||home[0], recs=known(ai,r=>r.kind==='b');
     let pool=recs;
     const kPower=recs.filter(r=>r.type==='power'), kTur=recs.filter(r=>r.type==='turret').length;
@@ -1821,10 +2075,11 @@ function aiUpdate(ai,dt){
     else if(cfg.targeting==='mixed'&&srand()<0.5){ const vit=recs.filter(r=>r.type==='power'||r.type==='factory'||r.type==='barracks'); if(vit.length) pool=vit; }
     let dest;
     if(pool.length){ const r=pool.sort((a,b)=>Math.hypot(a.x-hq.x,a.y-hq.y)-Math.hypot(b.x-hq.x,b.y-hq.y))[0]; dest=intelTile(r); }
-    else dest=frontier(ai,hq.tx,hq.ty,true)||[MW-1-hq.tx,MH-1-hq.ty];
+    else dest=frontier(ai,hq.tx,hq.ty,true)||(ai.endgame&&searchPoint(ai))||[MW-1-hq.tx,MH-1-hq.ty];
     // gemischte Gruppe: reihum je Einheitentyp auswählen
     const byType={}; for(const u of home) (byType[u.type]=byType[u.type]||[]).push(u);
-    const group=[]; let added=true; while(group.length<ai.wave&&added){ added=false; for(const k in byType){ if(group.length>=ai.wave) break; const u=byType[k].shift(); if(u){ group.push(u); added=true; } } }
+    const size=ai.endgame?home.length:ai.wave;
+    const group=[]; let added=true; while(group.length<size&&added){ added=false; for(const k in byType){ if(group.length>=size) break; const u=byType[k].shift(); if(u){ group.push(u); added=true; } } }
     formation(group,dest[0],dest[1],(u,x,y)=>command(u,{k:'raid',x,y}));
     ai.lastAttack=gameTime; ai.wave=Math.min(cfg.waveCap,ai.wave+cfg.waveGrow); ai.waves++; ai.lastWave=group.length;
     if(foe===0) flash('Feindliche Truppen im Anmarsch!');
@@ -1853,7 +2108,7 @@ function aiUpdate(ai,dt){
         best=r;
       }
     }
-    const dest=best?intelTile(best):frontier(ai,...tileOf(u),false);
+    const dest=best?intelTile(best):frontier(ai,...tileOf(u),false)||(ai.endgame&&searchPoint(ai));
     if(!dest){
       finishOrder(u);
       continue;
@@ -1948,8 +2203,15 @@ function showStats(){
 function checkEnd(){
   if(gameOver) return;
   const p=entities.some(e=>e.owner===0&&e.kind==='b'), a=entities.some(e=>e.owner===1&&e.kind==='b');
-  if(!p||!a){ gameOver=true; const el=document.getElementById('end'); el.style.display='flex';
-    document.getElementById('endtxt').textContent=(p?'SIEG':'NIEDERLAGE')+' ('+DIFFS[difficulty].name+', '+Math.floor(gameTime/60)+':'+String(Math.floor(gameTime%60)).padStart(2,'0')+')'; document.getElementById('endtxt').style.color=p?'#4cd37a':'#ff5a5a'; showStats(); updateObjectives(); sfx(p?'ready':'boom'); say(p?'Mission erfüllt. Feindbasis vernichtet.':'Mission gescheitert. Unsere Basis wurde zerstört.'); }
+  if(!p||!a) endGame(p?'win':'loss');
+}
+let endResult=null;
+function endGame(r){
+  gameOver=true; endResult=r; const el=document.getElementById('end'); el.style.display='flex';
+  const txt={win:'SIEG',loss:'NIEDERLAGE',draw:'UNENTSCHIEDEN'}[r], col={win:'#4cd37a',loss:'#ff5a5a',draw:'#e8c860'}[r];
+  document.getElementById('endtxt').textContent=txt+' ('+DIFFS[difficulty].name+', '+Math.floor(gameTime/60)+':'+String(Math.floor(gameTime%60)).padStart(2,'0')+')'; document.getElementById('endtxt').style.color=col; showStats(); updateObjectives();
+  sfx(r==='win'?'ready':r==='loss'?'boom':'ready');
+  say({win:'Mission erfüllt. Feindbasis vernichtet.',loss:'Mission gescheitert. Unsere Basis wurde zerstört.',draw:'Unentschieden. Keine Seite kann die Partie noch entscheiden.'}[r]);
 }
 function updateCamera(dt){
   const sp=CAMSPEED*dt, vw=cv.width, vh=cv.height;
@@ -3015,6 +3277,7 @@ function serialize(){
     // alle Geschosse im Flug, auch wenn Schütze oder Ziel schon zerstört sind (Kurzform des Objekts für die Trefferlogik)
     proj:effects.filter(f=>f.t==='proj').map(f=>({kind:f.kind,x:f.x,y:f.y,x2:f.x2,y2:f.y2,sx:f.sx,sy:f.sy,life:f.life,max:f.max,spd:f.spd,dmg:f.dmg,src:projRef(f.src),tgt:projRef(f.tgt)})),
     econ:econ.map(e=>JSON.parse(JSON.stringify(e))),
+    stall:{bld:STALL.bld,dmg:STALL.dmg,ore:[...STALL.ore],draw:STALL.draw},
     simSeed,fogT,vis:bits(vis),visAI:bits(visAI),lastUnitAlarm:damage.lastUnitAlarm??null,noOre:harvesterAI.noOre??null,
     log:eventLog.slice(-40),pings:pings.filter(p=>gameTime-p.t<6),lastAlert,tut:Object.assign({},TUT),
     revealed:!!updateFog.revealed,maxEB:updateFog.maxEB||0,lastSight:updateFog.lastSight||-99,
@@ -3086,7 +3349,7 @@ function applyState(st){
   // Protokoll, Alarmziel & Lernfortschritt gehören zum Spielstand
   eventLog.length=0; (st.log||[]).forEach(e=>eventLog.push(e)); pings.length=0; (st.pings||[]).forEach(p=>pings.push(p)); lastAlert=st.lastAlert||null;
   for(const k in TUT) delete TUT[k]; Object.assign(TUT,st.tut||{}); renderLog();
-  selected=[]; placing=null; cmdMode=null; gameOver=false;
+  selected=[]; placing=null; cmdMode=null; gameOver=false; endResult=null;
   // Geschoss-Verweise: lebende Objekte direkt, zerstörte als Kurzform (ältere Spielstände speichern nur die ID)
   const pref=v=>typeof v==='number'?byId.get(v):v&&(byId.get(v.id)||Object.assign({dead:true},v));
   effects=(st.proj||[]).map(f=>Object.assign({},f,{t:'proj',src:pref(f.src),tgt:pref(f.tgt)})).filter(f=>f.src&&f.tgt);
@@ -3095,6 +3358,11 @@ function applyState(st){
   const ecoOk=e=>e&&typeof e.sec==='number'&&typeof e.start==='number'&&['inc','out','prod','harv'].every(k=>Array.isArray(e[k])&&e[k].length===ECON_WIN);
   econ.forEach((e,i)=>Object.assign(e,Array.isArray(st.econ)&&ecoOk(st.econ[i])?JSON.parse(JSON.stringify(st.econ[i])):Object.assign(newEcon(),{start:tick/SIM_HZ})));
   stallReset();
+  // Stillstand und Unentschieden-Countdown laufen nach dem Laden weiter (ältere Spielstände: Neubeginn)
+  if(st.stall&&typeof st.stall.bld==='number'){
+    Object.assign(STALL,{bld:st.stall.bld,dmg:st.stall.dmg,ore:[...st.stall.ore],draw:st.stall.draw??null});
+    STALL.sig=entities.filter(e=>e.kind==='b'&&!e.dead).map(e=>e.id+':'+e.owner).join(',');
+  }
   damage.lastUnitAlarm=st.lastUnitAlarm??undefined; harvesterAI.noOre=st.noOre??undefined; gridCache[0]={}; gridCache[1]={};
   terrainC=null; cam.x=st.cam.x; cam.y=st.cam.y;
   started=true; document.getElementById('menu').style.display='none'; document.getElementById('end').style.display='none';
@@ -3222,7 +3490,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt*simSpeed; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={passable,stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={log:()=>eventLog.map(e=>e.text),get endResult(){return endResult;},econState,reachableOre,canStillAct,passable,stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>

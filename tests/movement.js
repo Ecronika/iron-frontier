@@ -1,6 +1,7 @@
 // Bewegungs-Messszenarien (Vergleichsbasis für 0.3.2): node tests/movement.js [datei.html]
 // Jedes Szenario läuft auf einer freigeräumten Fläche der Karte Grenzland mit festem Seed,
 // die Umweg-Szenarien auf der unveränderten Felsenschlucht (MAP).
+// Restweg: Wegstrecke jeder Einheit zum angeklickten Gruppenziel (max.) und Einheiten auf der falschen Seite eines Hindernisses.
 // Ergebnis je Einheit: am Ziel · Ersatzfeld (Auftrag regulär beendet, Ziel unerreichbar) · abgebrochen (Fortschrittswächter)
 // · Ziel verloren (Angriffsziel zerstört) · aktiv (Auftrag läuft am Ende noch).
 const path=require('path');
@@ -47,6 +48,8 @@ const SCEN={
       for(const e of G.entities().filter(e=>e.kind==='u')) G.removeEntity(e);
       if(!map) for(let y=20;y<=60;y++) for(let x=20;x<=60;x++){ G.terrain[y*80+x]=0; G.ore[y*80+x]=0; }
       const W=(x,y)=>{ G.terrain[y*80+x]=2; };
+      // Gruppenziel je Einheit mitschreiben (angeklicktes Feld, nicht der Formationsplatz)
+      const grp=new Map(); for(const k of ['issueMove','issueAttackMove']){ const f=G[k]; G[k]=(us,tx,ty,q)=>{ for(const u of us) grp.set(u,[tx,ty]); return f(us,tx,ty,q); }; }
       const fn=(new Function('return '+src))(); const s=fn(G,W);
       const goal=new Map(s.us.map(u=>[u,u.orders[0]&&u.orders[0].x!==undefined?[u.orders[0].x,u.orders[0].y]:null]));
       const target=new Map(s.us.map(u=>[u,u.orders[0]&&u.orders[0].t]));
@@ -62,6 +65,14 @@ const SCEN={
       const left=s.us.filter(u=>!u.dead&&u.orders.length).length;
       const moving=s.us.filter(u=>!u.dead&&u.path.length).length;
       const far=s.us.filter(u=>{ const g=goal.get(u); return g&&Math.hypot(u.x-(g[0]*32+16),u.y-(g[1]*32+16))>1.5*32; }).length;
+      // Restweg zum Gruppenziel (Wegstrecke in Feldern): zeigt Einheiten, die auf der falschen Seite eines Hindernisses stehen
+      // „falsche Seite“: Restweg deutlich länger als die Luftlinie (gleiche Regel wie fitSlots im Spiel)
+      const fields={}; let restMax=0, rest3=0;
+      for(const [u,[tx,ty]] of grp){ if(u.dead) continue; const key=tx+','+ty;
+        // Ziel verbaut: vom Rand des Hindernisses aus messen
+        const st=[]; for(let r=0;!st.length&&r<6;r++) for(let y=ty-r;y<=ty+r;y++) for(let x=tx-r;x<=tx+r;x++) if(G.passable(x,y)) st.push([x,y]);
+        const d=fields[key]||(fields[key]=G.distField(st));
+        const ux=Math.floor(u.x/32), uy=Math.floor(u.y/32), v=d[uy*80+ux]; restMax=Math.max(restMax,v); if(v>1.5*Math.hypot(ux-tx,uy-ty)+2) rest3++; }
       const res={ziel:0,ersatz:0,abbruch:0,verloren:0,aktiv:0};
       if(!s.harv) for(const u of s.us){ if(u.dead) continue; const g=goal.get(u), tg=target.get(u);
         if(u.orders.length) res.aktiv++;
@@ -69,11 +80,11 @@ const SCEN={
         else if(tg&&tg.dead) res.verloren++;
         else if(g&&Math.hypot(u.x-(g[0]*32+16),u.y-(g[1]*32+16))<=1.5*32) res.ziel++;
         else res.ersatz++; }
-      const at=[...arr.values()]; return {name,res,far,jam:+jam.toFixed(1),spread:at.length?+(Math.max(...at)-Math.min(...at)).toFixed(1):null,done:done===null?null:+done.toFixed(1),left,moving,n:s.us.length,msPerSimSec:+(ms/t).toFixed(1),harvested:s.harv?Math.round(G.stats[0].harvested):undefined};
+      const at=[...arr.values()]; return {name,res,rest:grp.size?(restMax===Infinity?'∞':restMax.toFixed(1))+' / '+rest3:'',far,jam:+jam.toFixed(1),spread:at.length?+(Math.max(...at)-Math.min(...at)).toFixed(1):null,done:done===null?null:+done.toFixed(1),left,moving,n:s.us.length,msPerSimSec:+(ms/t).toFixed(1),harvested:s.harv?Math.round(G.stats[0].harvested):undefined};
     },[name,SCEN[name].toString(),MAP[name]]);
     out.push(r); await p.close();
   }
   await browser.close();
-  console.log('Szenario'.padEnd(13),'Einh.'.padStart(5),'fertig nach'.padStart(12),'offen'.padStart(6),'ms/Spielsek.'.padStart(13),'Erz'.padStart(7),'Stau (Einh.·s)'.padStart(15),'nicht am Ziel'.padStart(14),'Ankunftsspanne'.padStart(15),'  Ziel/Ersatz/Abbruch/verloren/aktiv');
-  for(const r of out) console.log(r.name.padEnd(13),String(r.n).padStart(5),(r.done===null?'–':r.done+' s').padStart(12),String(r.left).padStart(6),String(r.msPerSimSec).padStart(13),String(r.harvested??'').padStart(7),String(r.jam).padStart(15),String(r.harv?'':r.far).padStart(14),(r.spread===null?'':r.spread+' s').padStart(15),r.harv?'':'  '+[r.res.ziel,r.res.ersatz,r.res.abbruch,r.res.verloren,r.res.aktiv].join('/'));
+  console.log('Szenario'.padEnd(13),'Einh.'.padStart(5),'fertig nach'.padStart(12),'offen'.padStart(6),'ms/Spielsek.'.padStart(13),'Erz'.padStart(7),'Stau (Einh.·s)'.padStart(15),'nicht am Ziel'.padStart(14),'Ankunftsspanne'.padStart(15),'  Ziel/Ersatz/Abbruch/verloren/aktiv','  Restweg max / falsche Seite');
+  for(const r of out) console.log(r.name.padEnd(13),String(r.n).padStart(5),(r.done===null?'–':r.done+' s').padStart(12),String(r.left).padStart(6),String(r.msPerSimSec).padStart(13),String(r.harvested??'').padStart(7),String(r.jam).padStart(15),String(r.harv?'':r.far).padStart(14),(r.spread===null?'':r.spread+' s').padStart(15),(r.harv?'':'  '+[r.res.ziel,r.res.ersatz,r.res.abbruch,r.res.verloren,r.res.aktiv].join('/')).padEnd(36),r.rest);
 })();
