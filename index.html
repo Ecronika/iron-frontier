@@ -1243,21 +1243,30 @@ function routes(o){
   const has=k=>buildingsOf(k,o).length>0||prod[o].building.some(i=>i.type===k&&i.ready);
   const pw=has('power')?[]:['power'];
   const R=[
-    {goal:'unit',build:has('barracks')?[]:[...pw,'barracks'],unit:cheapUnit(o,'barracks'),keep:['power','barracks']},
-    {goal:'unit',build:has('factory')?[]:[...pw,...(has('refinery')?[]:['refinery']),'factory'],unit:cheapUnit(o,'factory'),keep:['power','refinery','factory']},
+    {goal:'unit',build:has('barracks')?[]:[...pw,'barracks'],unit:cheapUnit(o,'barracks')},
+    {goal:'unit',build:has('factory')?[]:[...pw,...(has('refinery')?[]:['refinery']),'factory'],unit:cheapUnit(o,'factory')},
   ];
   if(oreLeft(o)){
     const harv=unitsOf('harvester',o).length>0||buildingsOf('refinery',o).some(r=>r.pendingHarv);
-    if(has('refinery')&&harv) R.push({goal:'harvest',build:[],unit:null,keep:['power','refinery']});
+    if(has('refinery')&&harv) R.push({goal:'harvest',build:[],unit:null,keep:['refinery']});
     else {
       // eine neue Raffinerie bringt ihren Sammler mit
-      R.push({goal:'harvest',build:[...pw,'refinery'],unit:null,keep:['power','refinery']});
-      if(has('refinery')&&has('factory')) R.push({goal:'harvest',build:[],unit:'harvester',keep:['power','refinery','factory']});
+      R.push({goal:'harvest',build:[...pw,'refinery'],unit:null});
+      if(has('refinery')&&has('factory')) R.push({goal:'harvest',build:[],unit:'harvester',keep:['refinery']});
     }
   }
   const hq=buildingsOf('hq',o).length>0;
+  const queued=queueItems(o).filter(i=>!i.ready);
+  const oreVal=R.length>2?reachableOre(o)+unitsOf('harvester',o).reduce((s,h)=>s+h.cargo,0):0;
   for(const r of R){
+    // Stehen bleiben muss nur, was der Weg noch braucht: Voraussetzungen der zu bauenden Gebäude und das Produktionsgebäude
+    // der Einheit (eine vorhandene Kaserne produziert auch ohne Kraftwerk, nur langsamer)
+    r.keep=[...new Set([...(r.keep||[]),...r.build.flatMap(k=>BUILDINGS[k].req||[]),...(r.unit?[UNITS[r.unit].from]:[])])];
     r.cost=r.build.length&&!hq?Infinity:r.build.reduce((s,k)=>s+BUILDINGS[k].cost,0)+(r.unit?UNITS[r.unit].cost:0);
+    // davon schon in angefangene Aufträge des Wegs gezahlt (ein halb bezahlter Sammler ist näher als eine neue Raffinerie)
+    r.left=r.cost-queued.filter(i=>r.build.includes(i.type)||i.type===r.unit).reduce((s,i)=>s+i.paid,0);
+    // Ernte lohnt nur, wenn das erreichbare Erz die noch offenen Kosten wieder einbringt (sonst nur Gebäude verkauft)
+    if(r.goal==='harvest'&&r.left>oreVal) r.cost=r.left=Infinity;
     r.sell=sellable(o,r.keep);
     r.budget=credits[o]+paidIn(o)+r.sell.reduce((s,b)=>s+sellValue(b),0);
   }
@@ -1266,7 +1275,7 @@ function routes(o){
 // Günstigster bezahlbarer Weg zum Ziel (null: keiner)
 function bestRoute(o,goal){
   let best=null;
-  for(const r of routes(o)) if(r.goal===goal&&affordable(r.budget,r.cost)&&(!best||r.cost<best.cost)) best=r;
+  for(const r of routes(o)) if(r.goal===goal&&affordable(r.budget,r.cost)&&(!best||r.left<best.left)) best=r;
   return best;
 }
 // Wirtschaftslage: normal · stockend (seit 60 s keine Lieferung, Ernte aber möglich: Wirtschaft wiederherstellen)
@@ -1930,22 +1939,23 @@ function aiFindSpot(o,type){
   return cands.length?cands[Math.floor(srand()*Math.min(3,cands.length))]:null;
 }
 // Nächster ausführbarer Schritt der KI auf dem Weg, den auch canStillAct() sieht. Ziel: im Endspiel ohne Armee eine
-// Kampfeinheit, sonst ohne Sammler die Ernte. Aufträge, die auf Geld warten oder nicht zum Weg gehören, werden im
-// Endspiel abgebrochen (Rückerstattung); fehlt dann noch Geld, verkauft die KI ein nicht benötigtes Gebäude – das
-// kleinste, das den Fehlbetrag deckt, sonst das wertvollste. ai.plan beschreibt den Schritt (für stallInfo).
+// Kampfeinheit, sonst ohne Sammler die Ernte. Aufträge ohne Produktionsgebäude werden immer abgebrochen; Aufträge, die
+// auf Geld warten und nicht zum Weg gehören, im Wiederaufbau ebenfalls, im Endspiel alle wartenden und fremden
+// (Rückerstattung). Fehlt dann noch Geld, verkauft die KI ein nicht benötigtes Gebäude – das kleinste, das den
+// Fehlbetrag deckt, sonst das wertvollste; Kraftwerke erst zuletzt. ai.plan beschreibt den Schritt (für stallInfo).
 function aiPlan(ai,home){
   const o=ai.o, P=prod[o];
   const harvNeeded=!ai.endgame&&!unitsOf('harvester',o).length&&!buildingsOf('refinery',o).some(r=>r.pendingHarv);
   const goal=ai.endgame?(home.length?null:'unit'):harvNeeded?'harvest':null;
-  if(ai.endgame){
-    // Endspielbudget: keine Sammler, keine fremden Gebäudeaufträge, keine auf Geld wartenden Aufträge
+  if(goal||ai.endgame){
     const want=goal?bestRoute(o,goal):null;
     for(const q of [P.building,P.infantry,P.vehicle]) for(const i of [...q]){
       if(i.ready) continue;
-      // wartet auf Geld oder auf ein verlorenes Produktionsgebäude
-      const stalled=(i.status==='credits'&&!affordable(credits[o],costOf(i.type)-i.paid))||i.status==='nobld';
-      const foreign=i.type==='harvester'||(BUILDINGS[i.type]&&!(want&&want.build.includes(i.type)));
-      if(stalled||foreign) dequeue(i.type,o);
+      const nobld=i.status==='nobld'; // gebundenes Geld, das ohne Produktionsgebäude nie zurückkommt
+      const waits=i.status==='credits'&&!affordable(credits[o],costOf(i.type)-i.paid);
+      const onRoute=want&&(want.build.includes(i.type)||want.unit===i.type);
+      const foreign=ai.endgame?i.type==='harvester'||(BUILDINGS[i.type]&&!onRoute):!onRoute;
+      if(nobld||(waits&&(ai.endgame||foreign))||(ai.endgame&&foreign)) dequeue(i.type,o);
     }
   }
   const r=goal?bestRoute(o,goal):null;
@@ -1961,19 +1971,25 @@ function aiPlan(ai,home){
     ai.plan='Ernte läuft';
     return;
   }
-  const short=costOf(step)-(credits[o]-committed(o));
+  // Fehlbetrag: alle offenen Restkosten plus der Schritt, falls er noch nicht in Auftrag ist
+  const inQueue=queueItems(o).some(i=>!i.ready&&i.type===step);
+  const short=committed(o)+(inQueue?0:costOf(step))-credits[o];
   ai.recovering=short>MONEY_EPS;
   ai.plan=(BUILDINGS[step]?'baue ':'kaufe ')+step;
   if(!ai.recovering) return;
   // laufende, bezahlbare Aufträge erst fertig werden lassen
-  if(queueItems(o).some(i=>!i.ready&&i.status!=='credits')) return;
+  if(queueItems(o).some(i=>!i.ready&&i.status!=='credits'&&i.status!=='nobld')) return;
   if(gameTime-(ai.sellT||-99)<3) return;
-  const sp=r.sell.slice().sort((a,b)=>sellValue(a)-sellValue(b));
+  // energetisch nachteilige Verkäufe nur als letzte Möglichkeit
+  const pool=r.sell.some(b=>b.type!=='power')?r.sell.filter(b=>b.type!=='power'):r.sell;
+  const sp=pool.slice().sort((a,b)=>sellValue(a)-sellValue(b));
   const pick=sp.find(b=>sellValue(b)+MONEY_EPS>=short)||sp[sp.length-1];
   if(!pick) return;
   ai.sellT=gameTime;
   ai.plan='verkaufe '+pick.type+' für '+step;
   sellBuilding(pick);
+  // Aufträge, denen der Verkauf das Produktionsgebäude nimmt, sofort zurückerstatten
+  for(const i of queueItems(o)) if(!i.ready&&!reqMet(i.type,o)) dequeue(i.type,o);
 }
 function aiUpdate(ai,dt){
   ai.timer-=dt; if(ai.timer>0) return; ai.timer+=1;
@@ -2002,9 +2018,12 @@ function aiUpdate(ai,dt){
     if(!next&&credits[o]>2500&&buildingsOf('turret',o).length<cfg.turrets+3) next='turret';
     // Wiederaufbau oder Endspiel: nur das Gebäude, das der geplante Weg als Nächstes braucht, und nur voll bezahlbar
     const planned=ai.route&&ai.route.build[0];
-    if(ai.endgame||ai.recovering) next=planned||null;
+    // fehlt der Sammler bei vorhandener Fabrik, hat sein Kauf Vorrang vor zusätzlichen Gebäuden (K12)
+    const harvFirst=!ai.endgame&&!harv&&hasRef&&buildingsOf('factory',o).length>0;
+    const strict=ai.endgame||ai.recovering||harvFirst;
+    if(strict) next=planned||null;
     if(!hqOf(o)) next=null;
-    const afford=next&&(ai.endgame||ai.recovering?affordable(credits[o]-committed(o),BUILDINGS[next].cost):credits[o]>BUILDINGS[next].cost*0.5);
+    const afford=next&&(strict?affordable(credits[o]-committed(o),BUILDINGS[next].cost):credits[o]>BUILDINGS[next].cost*0.5);
     if(next&&reqMet(next,o)&&afford) enqueue(next,o);
   }
   aiScout(ai);

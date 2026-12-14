@@ -171,8 +171,10 @@ test('T10: Unentschieden-Countdown läuft nach Speichern und Laden weiter',async
 // ===== Re-Review 0.4 Teil 1: gemeinsamer nächster Schritt (T11–T17) =====
 test('T11: nur Hauptquartier und genau 800 Credits – Kraftwerk, Kaserne und erste Einheit werden fertig',async()=>{
   const {p,errs}=await page();
-  const r=await evalSetup(p,(G,setup)=>{ const has=setup(G,{ai:true,cr:[0,800]}); G.step(200);
-    return {power:has(1,'power'),barracks:has(1,'barracks'),rifles:has(1,'rifle'),cr:G.credits[1],plan:G.AIS[1].plan};});
+  // gezählt wird das Maximum: nach der ersten Einheit darf die KI das Kraftwerk für die nächste verkaufen (K13)
+  const r=await evalSetup(p,(G,setup)=>{ const has=setup(G,{ai:true,cr:[0,800]}); let power=0,barracks=0;
+    for(let t=0;t<200;t++){ G.step(1); power=Math.max(power,has(1,'power')); barracks=Math.max(barracks,has(1,'barracks')); }
+    return {power,barracks,rifles:G.entities().filter(e=>e.owner===1&&e.kind==='u').length,cr:G.credits[1],plan:G.AIS[1].plan};});
   assert.strictEqual(r.power,1); assert.strictEqual(r.barracks,1);
   assert.ok(r.rifles>=1,'keine Einheit, Credits '+r.cr+', Plan '+r.plan);
   assert.deepStrictEqual(errs,[]); await p.close();
@@ -235,5 +237,50 @@ test('T17: mehrere angefangene Aufträge, dann versiegt das Einkommen – mindes
     return {combat:G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester').length,stuck:stuck.map(i=>i.type+':'+Math.round(i.paid)),cr:Math.round(G.credits[1])};},null);
   assert.ok(r.combat>=1,'keine Einheit fertig'); assert.deepStrictEqual(r.stuck,[],'hängende Aufträge');
   assert.ok(r.cr<100,'Restbudget ungenutzt: '+r.cr);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+// ===== Re-Review f015290: Wiederaufbau mit gebundenem Geld, entbehrliche Voraussetzungen (T18–T21) =====
+const ORE1=G=>{ for(let x=54;x<58;x++) G.ore[66*80+x]=500; }; // 2000 erreichbares Erz neben der Raffinerie von Seite 1
+const BASE_K12=[['power',60,58],['refinery',58,62],['factory',62,62]];
+
+test('T18: Kraftwerk, Raffinerie, Fabrik, 1000 Credits, kein Sammler, Erz da – die Wirtschaft läuft wieder an',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B,[b,ore])=>{ const has=setup(G,{ai:true,bld1:b,cr:[0,1000]}); (new Function('G',ore))(G);
+    const ore0=G.reachableOre(1); G.step(240);
+    const q=[...G.prod[1].building,...G.prod[1].infantry,...G.prod[1].vehicle];
+    return {ore0,ore:G.reachableOre(1),harv:has(1,'harvester'),factory:has(1,'factory'),nobld:q.filter(i=>i.status==='nobld').map(i=>i.type),plan:G.AIS[1].plan};},
+    [BASE_K12,'('+ORE1+')(G)']);
+  assert.strictEqual(r.ore0,2000);
+  assert.ok(r.harv>=1,'kein Sammler, Plan '+r.plan); assert.strictEqual(r.factory,1,'Fabrik verkauft');
+  assert.ok(r.ore<r.ore0,'kein Erz abgebaut'); assert.deepStrictEqual(r.nobld,[]);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T19: Fabrik weg, Sammler mit 700 Credits angezahlt – das gebundene Geld fließt in die geplante Raffinerie',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup,B,ore)=>{ const has=setup(G,{ai:true,bld1:[['power',60,58],['refinery',58,62]],cr:[0,750]}); (new Function('G',ore))(G);
+    G.prod[1].vehicle.push({type:'harvester',paid:700,progress:0.7,ready:false}); // Stand nach dem Verkauf der Fabrik
+    G.step(150);
+    return {harv:has(1,'harvester'),ref:has(1,'refinery'),q:G.prod[1].vehicle.map(i=>i.type+':'+i.status),plan:G.AIS[1].plan};},'('+ORE1+')(G)');
+  assert.deepStrictEqual(r.q,[],'Auftrag hängt');
+  assert.ok(r.ref>=1,'keine Raffinerie, Plan '+r.plan); assert.ok(r.harv>=1,'kein Sammler (die neue Raffinerie bringt ihn mit)');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T20: Hauptquartier, Kraftwerk, Kaserne, kein Geld, kein Erz – kein Unentschieden',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ setup(G,{cr:[0,0]}); G.addBuilding('power',14,9,0); G.addBuilding('barracks',14,12,0);
+    const act=G.canStillAct(0); G.step(420); return {act,res:G.endResult,draw:G.stallInfo().drawIn};});
+  assert.strictEqual(r.act,true,'verkaufbares Kraftwerk nicht erkannt'); assert.strictEqual(r.res,null); assert.strictEqual(r.draw,null);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T21: KI mit Kaserne und einzigem Kraftwerk, ohne Geld – verkauft das Kraftwerk und bildet eine Einheit aus',async()=>{
+  const {p,errs}=await page();
+  const r=await evalSetup(p,(G,setup)=>{ const has=setup(G,{ai:true,bld1:[['power',60,58],['barracks',66,62]],cr:[0,0]}); G.step(150);
+    return {inf:has(1,'rifle')+has(1,'rocket'),power:has(1,'power'),barracks:has(1,'barracks'),plan:G.AIS[1].plan,res:G.endResult};});
+  assert.strictEqual(r.power,0,'Kraftwerk nicht verkauft'); assert.strictEqual(r.barracks,1);
+  assert.ok(r.inf>=1,'keine Einheit, Plan '+r.plan); assert.strictEqual(r.res,null);
   assert.deepStrictEqual(errs,[]); await p.close();
 });
