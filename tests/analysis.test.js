@@ -84,17 +84,59 @@ test('Erstattung: per Rechtsklick abgebrochener Auftrag zählt als Erstattung, n
   assert.deepStrictEqual(errs,[]); await p.close();
 });
 
-test('Endspielbeginn: ohne Erz wird der Zeitpunkt ohne Einkommen festgehalten und gespeichert',async()=>{
+test('Wirtschaftsausfall: erster Ausfall wird festgehalten, alte Spielstände übernehmen Erz und Ausfall',async()=>{
   const {p,errs}=await page();
   const r=await p.evaluate(()=>{ const G=__game; G.setSeed(7); G.startGame('normal',null,'steppe'); G.AIS[1]=null;
-    G.step(30); const before=G.stats.map(s=>s.econEnd); G.ore.fill(0); G.step(15);
-    const at=G.stats.map(s=>s.econEnd); const st=JSON.parse(JSON.stringify(G.serialize())); G.importState(st);
-    // alter Spielstand ohne neue Felder
-    const old=JSON.parse(JSON.stringify(st)); for(const s of old.stats){ delete s.income; delete s.econEnd; } G.importState(old);
-    return {before,at,loaded:G.stats.map(s=>s.econEnd),oldInc:G.stats[0].income}; });
+    G.step(30); const before=G.stats.map(s=>s.econCollapse); G.ore.fill(0); G.step(15);
+    const at=G.stats.map(s=>[s.econCollapse,s.econEnd]); const st=JSON.parse(JSON.stringify(G.serialize())); G.importState(st);
+    const loaded=G.stats.map(s=>[s.econCollapse,s.econEnd]);
+    // Spielstand vor 0.4.2: weder income noch econCollapse; vor dieser Überarbeitung: econEnd ohne econCollapse
+    const old=JSON.parse(JSON.stringify(st)); old.stats[0].harvested=1234; for(const s of old.stats){ delete s.income; delete s.econCollapse; delete s.econEnd; }
+    old.stats[1].econEnd=40; G.importState(old);
+    return {before,at,loaded,old:G.stats.map(s=>[s.econCollapse,s.econEnd]),erz:G.stats[0].income.erz,inc1:G.stats[1].income}; });
   assert.deepStrictEqual(r.before,[null,null]);
-  assert.ok(r.at.every(v=>v>=30&&v<=45),JSON.stringify(r.at));
-  assert.deepStrictEqual(r.loaded,[null,null],'alter Spielstand: Felder zurückgesetzt');
-  assert.deepStrictEqual(r.oldInc,{erz:0,verkauf:0,erstattung:0,bonus:0});
+  assert.ok(r.at.every(([c,e])=>c>=30&&c<=45&&e===c),JSON.stringify(r.at));
+  assert.deepStrictEqual(r.loaded,r.at);
+  assert.deepStrictEqual(r.old,[[null,null],[40,40]]);
+  assert.strictEqual(r.erz,1234,'Erz-Einnahmen aus harvested übernommen');
+  assert.deepStrictEqual(r.inc1,{erz:0,verkauf:0,erstattung:0,bonus:0});
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T27: Wirtschaft erholt sich nach dem ersten Ausfall – die Ausfallphase endet, der erste Ausfall bleibt',async()=>{
+  const {p,errs}=await page();
+  const r=await p.evaluate(()=>{ const G=__game; G.setSeed(7); G.startGame('normal',null,'steppe'); G.AIS[1]=null;
+    const saved=Float32Array.from(G.ore); G.step(5);
+    G.ore.fill(0); G.step(20); const down=[G.stats[1].econCollapse,G.stats[1].econEnd,G.econState(1)];
+    G.ore.set(saved); G.step(20); const up=[G.stats[1].econCollapse,G.stats[1].econEnd,G.econState(1)];
+    G.ore.fill(0); G.step(20); const again=[G.stats[1].econCollapse,G.stats[1].econEnd];
+    return {down,up,again}; });
+  assert.ok(r.down[0]!=null&&r.down[1]===r.down[0],JSON.stringify(r)); assert.strictEqual(r.down[2],'erschoepft');
+  assert.strictEqual(r.up[0],r.down[0],'erster Ausfall bleibt'); assert.strictEqual(r.up[1],null,'Ausfallphase nicht beendet');
+  assert.notStrictEqual(r.up[2],'erschoepft');
+  assert.strictEqual(r.again[0],r.down[0]); assert.ok(r.again[1]>r.down[1],'neue Ausfallphase beginnt später');
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T24: Spielende innerhalb eines 20-s-Blocks – endTime hält den exakten Zeitpunkt fest',async()=>{
+  const {p,errs}=await page();
+  const r=await p.evaluate(()=>{ const G=__game; G.setSeed(7); G.startGame('normal',null,'steppe'); G.AIS[1]=null;
+    G.step(1); const t=G.time; for(const b of G.entities().filter(e=>e.owner===1&&e.kind==='b')) G.sellBuilding(b);
+    G.step(19); return {t,end:G.endTime,res:G.endResult,now:G.time}; });
+  assert.strictEqual(r.res,'win'); assert.ok(Math.abs(r.end-r.t)<0.05,JSON.stringify(r)); assert.ok(r.now>=19.9);
+  assert.deepStrictEqual(errs,[]); await p.close();
+});
+
+test('T26: alter Spielstand mit anderen Lebenspunkten – Maximum wird angepasst, relativer Schaden bleibt',async()=>{
+  const {p,errs}=await page();
+  const r=await p.evaluate(()=>{ const G=__game,T=32; G.setSeed(7); G.startGame('normal',null,'steppe',['schwarm','pakt']); G.AIS[1]=null;
+    const a=G.addUnit('ltank',20*T,20*T,0), b=G.addUnit('raider',21*T,20*T,0), c=G.addUnit('rifle',22*T,20*T,0); c.hp=c.max/4;
+    const st=JSON.parse(JSON.stringify(G.serialize()));
+    for(const e of st.entities){ if(e.id===a.id){ e.max=400; e.hp=400; } if(e.id===b.id){ e.max=240; e.hp=120; } } // Werte vor der Balancekorrektur
+    G.importState(st); const by=id=>G.entities().find(e=>e.id===id);
+    return {a:[by(a.id).hp,by(a.id).max],b:[by(b.id).hp,by(b.id).max],c:[by(c.id).hp,by(c.id).max],def:[G.UNITS.ltank.hp,G.UNITS.raider.hp]}; });
+  assert.deepStrictEqual(r.a,[r.def[0],r.def[0]]);
+  assert.deepStrictEqual(r.b,[r.def[1]/2,r.def[1]],'halb beschädigter Raider bleibt halb beschädigt');
+  assert.strictEqual(r.c[0],r.c[1]/4,'unveränderte Einheiten bleiben unverändert');
   assert.deepStrictEqual(errs,[]); await p.close();
 });

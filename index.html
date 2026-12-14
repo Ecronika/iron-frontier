@@ -396,9 +396,10 @@ const passable=(x,y)=>walk(x,y)&&occ[y*MW+x]<0;
 
 // ===================== Zustand =====================
 const credits=[5000,5000];
-// income: Einnahmen nach Quelle (erz, verkauf, erstattung, bonus) · econEnd: Spielzeit, ab der die Seite kein Einkommen mehr erzielen
-// kann (Wirtschaft erschöpft oder zusammengebrochen, Messung alle 10 s; null: nie) – Grundlage der Endspieldauer
-const newStats=()=>({built:0,lost:0,kills:0,harvested:0,bKilled:0,bLost:0,infBuilt:0,income:{erz:0,verkauf:0,erstattung:0,bonus:0},econEnd:null});
+// income: Einnahmen nach Quelle (erz, verkauf, erstattung, bonus). Wirtschaftsausfall = Wirtschaft erschöpft oder zusammengebrochen
+// (keine nutzbare Erzversorgung; Verkäufe, Erstattungen und KI-Bonus zählen nicht), gemessen alle 10 s:
+// econCollapse: erster Ausfall · econEnd: Beginn der aktuellen, ununterbrochenen Ausfallphase (null, solange die Wirtschaft läuft)
+const newStats=()=>({built:0,lost:0,kills:0,harvested:0,bKilled:0,bLost:0,infBuilt:0,income:{erz:0,verkauf:0,erstattung:0,bonus:0},econCollapse:null,econEnd:null});
 const stats=[0,1].map(newStats);
 const TUT={}; // Praxis-Fortschritt im Lernmodus (bewegt, Vorrang gesetzt, Angriffsmarsch)
 let tick=0, entities=[], nextId=1, selected=[], placing=null, cam={x:0,y:0}, effects=[], gameOver=false, gameTime=0;
@@ -2217,7 +2218,7 @@ function showStats(){
   el.innerHTML='<span></span><b style="color:#5ab0ff">Du</b><b style="color:#ff6a5a">KI</b>'+row('Einheiten gebaut',S[0].built,S[1].built)+row('Einheiten verloren',S[0].lost,S[1].lost)+row('Gegner vernichtet',S[0].kills,S[1].kills)+row('Gebäude zerstört',S[0].bKilled,S[1].bKilled)+row('Erz geerntet ($)',Math.round(S[0].harvested),Math.round(S[1].harvested))
     +row('Einnahmen Verkäufe ($)',Math.round(S[0].income.verkauf),Math.round(S[1].income.verkauf))+row('Erstattungen ($)',Math.round(S[0].income.erstattung),Math.round(S[1].income.erstattung))
     +(S[1].income.bonus?row('KI-Bonus ($)','',Math.round(S[1].income.bonus)):'')
-    +row('Kein Einkommen mehr ab',S[0].econEnd==null?'–':fmtTime(S[0].econEnd),S[1].econEnd==null?'–':fmtTime(S[1].econEnd))+row('Spielzeit',fmtTime(gameTime),'');
+    +row('Erster Wirtschaftsausfall',S[0].econCollapse==null?'–':fmtTime(S[0].econCollapse),S[1].econCollapse==null?'–':fmtTime(S[1].econCollapse))+row('Spielzeit',fmtTime(gameTime),'');
   const end=document.getElementById('end'); end.insertBefore(el,end.querySelector('button'));
 }
 function checkEnd(){
@@ -2225,9 +2226,9 @@ function checkEnd(){
   const p=entities.some(e=>e.owner===0&&e.kind==='b'), a=entities.some(e=>e.owner===1&&e.kind==='b');
   if(!p||!a) endGame(p?'win':'loss');
 }
-let endResult=null;
+let endResult=null, endTime=null; // endTime: Spielzeit beim Spielende (gameTime läuft für Effekte weiter)
 function endGame(r){
-  gameOver=true; endResult=r; const el=document.getElementById('end'); el.style.display='flex';
+  gameOver=true; endResult=r; endTime=gameTime; const el=document.getElementById('end'); el.style.display='flex';
   const txt={win:'SIEG',loss:'NIEDERLAGE',draw:'UNENTSCHIEDEN'}[r], col={win:'#4cd37a',loss:'#ff5a5a',draw:'#e8c860'}[r];
   document.getElementById('endtxt').textContent=txt+' ('+DIFFS[difficulty].name+', '+Math.floor(gameTime/60)+':'+String(Math.floor(gameTime%60)).padStart(2,'0')+')'; document.getElementById('endtxt').style.color=col; showStats(); updateObjectives();
   sfx(r==='win'?'ready':r==='loss'?'boom':'ready');
@@ -2252,7 +2253,11 @@ var update=function(dt){
   if(tick%SIM_HZ===0) for(const b of entities) if(b.pendingHarv&&!b.dead) deliverHarvester(b);
   if(tick%SIM_HZ===0) for(const o of [0,1]) econSample(o);
   if(tick%SIM_HZ===0) stallTick();
-  if(tick%(SIM_HZ*10)===0) for(const o of [0,1]) if(stats[o].econEnd==null){ const st=econState(o); if(st==='erschoepft'||st==='zusammengebrochen') stats[o].econEnd=gameTime; }
+  if(tick%(SIM_HZ*10)===0) for(const o of [0,1]){
+    const st=econState(o), down=st==='erschoepft'||st==='zusammengebrochen', S=stats[o];
+    if(!down) S.econEnd=null; // Erholung: eine spätere Ausfallphase beginnt neu
+    else if(S.econEnd==null){ S.econEnd=gameTime; if(S.econCollapse==null) S.econCollapse=gameTime; }
+  }
   const list=tick&1?[...entities].reverse():[...entities];
   for(const e of list){
     if(e.dead) continue;
@@ -3342,7 +3347,9 @@ function applyState(st){
   if(st.faction){ FACTION[0]=st.faction[0]; FACTION[1]=st.faction[1]; } applyFactionUI();
   mapId=st.mapId; difficulty=st.difficulty; gameTime=st.gameTime; tick=st.tick; nextId=st.nextId; objStep=Math.max(0,OBJ.findIndex(o=>o.id===(st.objId||OBJ_V1[st.objStep]))); TUTORIAL=st.TUTORIAL; lastAlarm=st.lastAlarm;
   st.credits.forEach((v,i)=>credits[i]=v); st.ECO.forEach((v,i)=>ECO[i]=v); st.BUILD.forEach((v,i)=>BUILD[i]=v);
-  st.PRIO.forEach((p,i)=>PRIO[i]=[...p]); st.stats.forEach((v,i)=>{ Object.assign(stats[i],newStats(),v); stats[i].income=Object.assign(newStats().income,v.income); }); st.spawnRR.forEach((v,i)=>spawnRR[i]=v);
+  st.PRIO.forEach((p,i)=>PRIO[i]=[...p]); st.stats.forEach((v,i)=>{ Object.assign(stats[i],newStats(),v); stats[i].income=Object.assign(newStats().income,v.income);
+    if(!v.income) stats[i].income.erz=v.harvested||0; // vor 0.4.2: alle Erzerlöse stecken in harvested
+    if(v.econCollapse===undefined) stats[i].econCollapse=stats[i].econEnd; }); st.spawnRR.forEach((v,i)=>spawnRR[i]=v);
   terrain.set(st.terrain); ore.set(st.ore); unbits(st.explored,explored); unbits(st.exploredAI,exploredAI);
   // Einheiten/Gebäude neu aufbauen, dann Verweise auflösen
   entities=st.entities.map(o=>Object.assign({},o)); const byId=new Map(entities.map(e=>[e.id,e]));
@@ -3350,6 +3357,9 @@ function applyState(st){
   for(const e of entities){
     for(const k in e) e[k]=res(e[k]);
     if(e.kind!=='u') continue;
+    // geänderte Grundwerte (Balance) gelten auch für gespeicherte Einheiten; der relative Schaden bleibt erhalten
+    const def=UNITS[e.type];
+    if(def&&e.max>0&&e.max!==def.hp){ const ratio=e.hp/e.max; e.max=def.hp; e.hp=Math.max(1,Math.round(def.hp*ratio)); }
     if(Array.isArray(e.orders)) e.orders=e.orders.map(o=>{
       const c=Object.assign({},o);
       for(const k in c) c[k]=res(c[k]);
@@ -3370,7 +3380,7 @@ function applyState(st){
   // Protokoll, Alarmziel & Lernfortschritt gehören zum Spielstand
   eventLog.length=0; (st.log||[]).forEach(e=>eventLog.push(e)); pings.length=0; (st.pings||[]).forEach(p=>pings.push(p)); lastAlert=st.lastAlert||null;
   for(const k in TUT) delete TUT[k]; Object.assign(TUT,st.tut||{}); renderLog();
-  selected=[]; placing=null; cmdMode=null; gameOver=false; endResult=null;
+  selected=[]; placing=null; cmdMode=null; gameOver=false; endResult=null; endTime=null;
   // Geschoss-Verweise: lebende Objekte direkt, zerstörte als Kurzform (ältere Spielstände speichern nur die ID)
   const pref=v=>typeof v==='number'?byId.get(v):v&&(byId.get(v.id)||Object.assign({dead:true},v));
   effects=(st.proj||[]).map(f=>Object.assign({},f,{t:'proj',src:pref(f.src),tgt:pref(f.tgt)})).filter(f=>f.src&&f.tgt);
@@ -3518,7 +3528,7 @@ function advance(frameDt){ if(!started||paused){ simAcc=0; return 0; } frameDt=M
   simAcc+=frameDt*simSpeed; let n=0; while(simAcc>=SIM_DT-1e-9){ simAcc-=SIM_DT; update(SIM_DT); n++; } return n; }
 function loop(now){ const dt=Math.min(0.25,(now-last)/1000); last=now; advance(dt); draw(); uiT-=dt; if(uiT<=0){drawMini();updateUI();uiT=0.1;} requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
-window.__game={log:()=>eventLog.map(e=>e.text),get endResult(){return endResult;},econState,reachableOre,canStillAct,routes,passable,stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,STYLES,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
+window.__game={log:()=>eventLog.map(e=>e.text),get endResult(){return endResult;},get endTime(){return endTime;},econState,reachableOre,canStillAct,routes,passable,stallInfo,moveStats,setSpeed,get simSpeed(){return simSpeed;},groupLead:()=>{frameNo++;return groupLead();},OBJ,get objStep(){return objStep;},cam,credits,econStats,econ,jumpIdleHarvester,harvClass,bestOre,nearestRefinery,distField,dockSpots,toggleEcon,entities:()=>entities,prod,enqueue,placeBuilding,canPlace,AIS,DIFFS,startGame,sandbox:()=>{started=true;},terrain,order:(u,kind,tgt,queue)=>kind==='attack'?issueAttack([u],tgt,queue):kind==='capture'?issueCapture([u],tgt,queue):null,command,orderOf,clearOrders,issueAttack,issueCapture,contextAction:(tx,ty)=>contextAction(entityAt(tx*T+T/2,ty*T+T/2),tx,ty),cursor:()=>cursorKey,removeEntity,occAt:(x,y)=>occ[y*MW+x],explore:()=>explored.fill(1),select:a=>{selected=a;},miniCommand:(tx,ty)=>issueMove(selected.filter(u=>u.kind==='u'&&u.owner===0),tx,ty),fxCount:()=>effects.length,sprOn:()=>USE_SPR,setSpr:v=>{USE_SPR=v;},orderHarvest:(h,t)=>{ h.target=t; h.manualOre=true; h.state="seek"; },noTurretBonus:()=>{NO_TB=true;},UNITS,DIFFS,STYLES,FACTION,FACTIONS,moveTo,get paused(){return paused;},projCount:()=>effects.filter(f=>f.t==="proj").length,flash,lastAlert:()=>lastAlert,importState:st=>deserialize(st),objectives:()=>OBJ,setObjStep:i=>{objStep=i;},mapIdX:0,mapId:()=>mapId,serialize,deserialize,saveGame,loadGame,checkEnd,MAPS,genMap,connected,stats,powerGrid,setPriority,turretOnline,radarOn,prio:o=>PRIO[o],cmdMode:()=>cmdMode,placing:()=>placing,forceGameOver:()=>{gameOver=true;},issueService,serviceUnits,sellBuilding,visAI,exploredAI,canSee,selCount:()=>selected.length,killDead:()=>{ for(const e of [...entities]) if(e.hp<=0) removeEntity(e); },issueAttackMove,issueStop,issueHold,issueMove,powerStats,lowPower,setPause,get paused(){return paused;},addUnit,addBuilding,step:(s)=>{for(let i=0;i<s*SIM_HZ;i++){update(SIM_DT);}},advance,SIM_HZ,setSeed:v=>{nextSeed=v;},get tick(){return tick;},lastCombat:()=>Music.lastCombat,ore,explored,vis,get time(){return gameTime;}};
 </script>
 </body>
 </html>
