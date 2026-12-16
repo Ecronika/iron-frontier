@@ -34,6 +34,17 @@ node tests/balance.js [Sekunden=300] [Seeds=2]
 
 KI gegen KI (Normal) auf allen vier Karten, beide Fraktionen auf beiden Startseiten; ausgegeben werden die Erz-Einnahmen je Fraktion.
 
+Siegraten und Auswertung (Ergebnisse unter `docs/balance/`):
+
+```bash
+node tests/winrate.js fraktionen|spielweisen [Seeds] [max. Sekunden] [Karten] --ab N --json datei.json [--nur angriff,defensiv]
+node tests/winrate.js --aus datei.json          # gespeicherte Rohdaten neu auswerten
+node tests/zeitlimit.js datei.json [bis Sekunde=9000] [Takt=300]   # Zeitüberschreitungen weiterspielen
+node tests/karten.js [Karten]                   # Fahrweg, Erz nach Wegstrecke, Übergänge je Karte
+```
+
+Die Rohdaten enthalten `meta` (Commit, Modus, Seeds, Zeitgrenze, Karten, Fehlerzahl) und `games`. Partien mit JS-Fehlern werden mit `error` und den Meldungen gespeichert und nicht bewertet.
+
 ## Lizenz der Grafiken
 
 Sprites von [Kenney](https://kenney.nl), CC0: Top-down Tanks Redux, Topdown Shooter, Tower Defense (top-down), Sci-Fi RTS, Smoke Particles, Particle Pack. Als Base64 in `index.html` eingebettet.

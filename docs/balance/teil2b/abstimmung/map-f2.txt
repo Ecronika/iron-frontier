@@ -1,0 +1,22 @@
+..................................................
+50 Partien KI gegen KI (Normal), Seeds 1–25 je Karte, gespiegelt, höchstens 3000 s · 317 s Laufzeit
+Siegrate = Siege / entschiedene Partien · Punkte: Unentschieden halb · Bewertung gesperrt ohne Entscheidungen oder bei über 10 % Zeitüberschreitungen
+Grenzen (B09): Fraktion/Startseite gesamt sehr gut ±2, akzeptabel ±5 Prozentpunkte · Spielweise sehr gut ±5, akzeptabel ±10 Prozentpunkte · einzelne Karte sehr gut ±5, akzeptabel ±10 Prozentpunkte
+
+Eisenpakt gegen Funkenschwarm (aus Sicht des Eisenpakts)
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+flusstal         50    27    23      0    0    54.0 %   40.4 % –  67.0 %    54.0 %   4.0 %  sehr gut (unsicher)
+gesamt           50    27    23      0    0    54.0 %   40.4 % –  67.0 %    54.0 %   4.0 %  akzeptabel (unsicher)
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+flusstal         50    24    26      0    0    48.0 %   34.8 % –  61.5 %    48.0 %   2.0 %  sehr gut (unsicher)
+gesamt           50    24    26      0    0    48.0 %   34.8 % –  61.5 %    48.0 %   2.0 %  akzeptabel (unsicher)
+
+Spieldauer   Mittel  Median    P90    P95  längste | Endspiel: Partien  Mittel  Median    P90    P95  längstes
+flusstal      16:27   15:40  18:44  21:08    36:40                  46    1:47    0:48   2:46   5:35     18:40
+gesamt        16:27   15:40  18:44  21:08    36:40                  46    1:47    0:48   2:46   5:35     18:40
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+pakt                  45882      589      350      0     98.0 %
+schwarm               44658      538      307      0     98.1 %

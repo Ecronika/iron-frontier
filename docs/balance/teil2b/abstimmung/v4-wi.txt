@@ -1,0 +1,35 @@
+96 Partien KI gegen KI (Normal), Seeds 1–6 je Karte, gespiegelt, höchstens 3000 s · 1497 s Laufzeit
+Siegrate = Siege / entschiedene Partien · Punkte: Unentschieden halb · Bewertung gesperrt ohne Entscheidungen oder bei über 10 % Zeitüberschreitungen
+Grenzen (B09): Fraktion/Startseite gesamt sehr gut ±2, akzeptabel ±5 Prozentpunkte · Spielweise sehr gut ±5, akzeptabel ±10 Prozentpunkte · einzelne Karte sehr gut ±5, akzeptabel ±10 Prozentpunkte
+
+Spielweise „wirtschaft“ gegen „ausgewogen“ (aus Sicht von „wirtschaft“)
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+grenzland        24    21     3      0    0    87.5 %   69.0 % –  95.7 %    87.5 %  37.5 %  untersuchen (gesichert)
+flusstal         24    18     6      0    0    75.0 %   55.1 % –  88.0 %    75.0 %  25.0 %  untersuchen (unsicher)
+schlucht         24     6    18      0    0    25.0 %   12.0 % –  44.9 %    25.0 %  25.0 %  untersuchen (unsicher)
+steppe           24    21     3      0    0    87.5 %   69.0 % –  95.7 %    87.5 %  37.5 %  untersuchen (gesichert)
+gesamt           96    66    30      0    0    68.8 %   58.9 % –  77.1 %    68.8 %  18.8 %  untersuchen (unsicher)
+
+Spielweise × Fraktion (aus Sicht der untersuchten Spielweise)
+Spielweise  Fraktion   Partien Siege Nied. Zeit  Siegrate  95-%-Intervall
+wirtschaft  pakt            48    30    18    0    62.5 %   48.4 % –  74.8 %
+wirtschaft  schwarm         48    36    12    0    75.0 %   61.2 % –  85.1 %
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+grenzland        24    15     9      0    0    62.5 %   42.7 % –  78.8 %    62.5 %  12.5 %  untersuchen (unsicher)
+flusstal         24    12    12      0    0    50.0 %   31.4 % –  68.6 %    50.0 %   0.0 %  sehr gut (unsicher)
+schlucht         24    10    14      0    0    41.7 %   24.5 % –  61.2 %    41.7 %   8.3 %  akzeptabel (unsicher)
+steppe           24    11    13      0    0    45.8 %   27.9 % –  64.9 %    45.8 %   4.2 %  sehr gut (unsicher)
+gesamt           96    48    48      0    0    50.0 %   40.2 % –  59.8 %    50.0 %   0.0 %  sehr gut (unsicher)
+
+Spieldauer   Mittel  Median    P90    P95  längste | Endspiel: Partien  Mittel  Median    P90    P95  längstes
+grenzland     16:49   17:06  19:49  20:16    22:40                  23    0:30    0:22   1:13   1:20      1:48
+flusstal      15:39   15:27  17:44  18:49    20:38                  21    0:45    0:28   1:23   1:48      5:23
+schlucht      16:33   15:59  19:13  19:55    38:17                  24    1:39    0:33   2:11   2:47     19:27
+steppe        17:13   16:37  19:54  22:10    23:14                  23    0:32    0:19   1:06   1:33      2:44
+gesamt        16:33   15:51  19:26  20:24    38:17                  91    0:52    0:25   1:36   2:06     19:27
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+ausgewogen            43582      728      453      0     97.4 %
+wirtschaft            50761      541      280      0     98.4 %

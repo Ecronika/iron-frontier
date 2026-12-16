@@ -1,0 +1,82 @@
+[
+ {
+  "map": "schlucht",
+  "seed": 205,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "defensiv"
+  ],
+  "res": "win",
+  "time": 861.8,
+  "log": [],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 201,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "defensiv",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "time": 1135.5,
+  "log": [],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 202,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "defensiv"
+  ],
+  "res": "win",
+  "time": 1021.7,
+  "log": [],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 206,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "defensiv",
+   "ausgewogen"
+  ],
+  "res": "win",
+  "time": 1263.2,
+  "log": [],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 202,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "defensiv",
+   "ausgewogen"
+  ],
+  "res": "loss",
+  "time": 1103.6,
+  "log": [],
+  "errs": []
+ }
+]

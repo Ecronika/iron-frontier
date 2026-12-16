@@ -1,5 +1,7 @@
 # Balance-Messungen 0.4 Teil 2
 
+Neuere Messungen (Teil 2b, B06–B10): [teil2b/](teil2b/README.md).
+
 Stand des Spiels: Commit 1d0b98a (Einheitenwerte aus 82e1375, Auswertung nach B01–B05).
 Alle Partien KI gegen KI, beide Seiten Normal, je Seed gespiegelt, höchstens 3000 s.
 

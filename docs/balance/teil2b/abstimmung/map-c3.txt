@@ -1,0 +1,21 @@
+Auswertung von /tmp/claude-0/map-c3.json (Commit 78ec36f, 2026-12-16)
+Siegrate = Siege / entschiedene Partien · Punkte: Unentschieden halb · Bewertung gesperrt ohne Entscheidungen oder bei über 10 % Zeitüberschreitungen
+Grenzen (B09): Fraktion/Startseite gesamt sehr gut ±2, akzeptabel ±5 Prozentpunkte · Spielweise sehr gut ±5, akzeptabel ±10 Prozentpunkte · einzelne Karte sehr gut ±5, akzeptabel ±10 Prozentpunkte
+
+Eisenpakt gegen Funkenschwarm (aus Sicht des Eisenpakts)
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+schlucht         50    23    26      0    1    46.9 %   33.7 % –  60.6 %    46.9 %   3.1 %  sehr gut (unsicher)
+gesamt           50    23    26      0    1    46.9 %   33.7 % –  60.6 %    46.9 %   3.1 %  akzeptabel (unsicher)
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+schlucht         50    28    21      0    1    57.1 %   43.3 % –  70.0 %    57.1 %   7.1 %  akzeptabel (unsicher)
+gesamt           50    28    21      0    1    57.1 %   43.3 % –  70.0 %    57.1 %   7.1 %  untersuchen (unsicher)
+
+Spieldauer   Mittel  Median    P90    P95  längste | Endspiel: Partien  Mittel  Median    P90    P95  längstes
+schlucht      15:06   13:40  17:10  22:17    46:14                  48    2:18    0:29   3:10   9:58     32:24
+gesamt        15:06   13:40  17:10  22:17    46:14                  48    2:18    0:29   3:10   9:58     32:24
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+pakt                  42475     1146      253      0     96.8 %
+schwarm               42246     1358      316      0     96.2 %
