@@ -53,3 +53,31 @@ test('Endspieldauer: nur entschiedene Partien, ab der früheren Ausfallphase',()
   assert.strictEqual(W.endPhase(g('timeout',null,{time:3000,econEnd:[2000,null]})),null);
   assert.strictEqual(W.endPhase(g('win',0,{econEnd:[null,null]})),null);
 });
+
+test('T29 (B09): eigene Bewertungsgrenzen für Fraktion, Startseite, Spielweise und Karte',()=>{
+  // 54 % Siegrate: für Fraktionen akzeptabel, für Spielweisen sehr gut; 58 %: Fraktion untersuchen, Karte akzeptabel
+  const games=(w,l)=>[...Array(w)].map(()=>g('win',0)).concat([...Array(l)].map(()=>g('loss',1)));
+  assert.strictEqual(W.summarize(games(54,46),pakt,'fraktion').verdict,'akzeptabel');
+  assert.strictEqual(W.summarize(games(54,46),pakt,'spielweise').verdict,'sehr gut');
+  assert.strictEqual(W.summarize(games(58,42),pakt,'seite').verdict,'untersuchen');
+  assert.strictEqual(W.summarize(games(58,42),pakt,'karte').verdict,'akzeptabel');
+  assert.strictEqual(W.summarize(games(61,39),pakt,'spielweise').verdict,'untersuchen');
+  // statistische Sicherheit: 85 von 96 liegt mit dem ganzen Intervall außerhalb von 40–60 %
+  assert.strictEqual(W.summarize(games(85,11),pakt,'spielweise').certainty,'gesichert');
+  assert.strictEqual(W.summarize(games(13,11),pakt,'spielweise').certainty,'unsicher');
+  assert.strictEqual(W.summarize(games(500,500),pakt,'spielweise').certainty,'im Ziel gesichert');
+});
+
+test('T30 (B10): fehlerhafte Partien zählen in keiner Kennzahl, bleiben aber erkennbar',()=>{
+  const s=W.summarize([g('win',0),g('loss',1),g('win',0,{error:true,errs:['x is undefined']})],pakt);
+  assert.deepStrictEqual([s.n,s.errors,s.wins,s.losses],[2,1,1,1]);
+  // altes und neues Rohdatenformat
+  assert.deepStrictEqual(W.load([g('win',0)]).games.length,1);
+  assert.strictEqual(W.load({meta:{commit:'abc'},games:[]}).meta.commit,'abc');
+});
+
+test('Perzentile der Spieldauer (P90/P95) mit Interpolation',()=>{
+  const a=[...Array(11)].map((_,i)=>i*100); // 0 … 1000
+  assert.strictEqual(W.percentile(a,0.9),900); assert.strictEqual(W.percentile(a,0.95),950);
+  assert.strictEqual(W.percentile([5],0.95),5); assert.strictEqual(W.percentile([],0.9),null);
+});
