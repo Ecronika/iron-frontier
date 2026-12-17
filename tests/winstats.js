@@ -28,13 +28,15 @@ const MAX_TIMEOUT=0.1;
 // Bewertungsgrenzen je Messgröße (B09): Abweichung der Siegrate von 50 % in Prozentpunkten [sehr gut, akzeptabel].
 // Fraktionen und Startseiten gesamt streng, KI-Spielweisen und einzelne Karten weiter.
 const LIMITS={fraktion:[2,5],seite:[2,5],spielweise:[5,10],karte:[5,10]};
-const grade=(d,kind='fraktion')=>{ const [a,b]=LIMITS[kind]; return d<=a?'sehr gut':d<=b?'akzeptabel':'untersuchen'; };
+// EPS: |0.52-0.5|*100 ergibt 2.0000000000000018, exakte Grenzwerte zählen zur besseren Stufe (B09)
+const EPS=1e-9;
+const grade=(d,kind='fraktion')=>{ const [a,b]=LIMITS[kind]; return d<=a+EPS?'sehr gut':d<=b+EPS?'akzeptabel':'untersuchen'; };
 // Statistische Sicherheit: liegt das ganze 95-%-Intervall außerhalb des akzeptablen Bereichs, ist die Abweichung gesichert;
 // liegt die Siegrate außerhalb, das Intervall aber noch teilweise im Bereich, ist sie nur ein Hinweis.
 function certainty(ci,kind){
   if(!ci) return null;
   const b=LIMITS[kind][1]/100;
-  return ci[1]<0.5-b||ci[0]>0.5+b?'gesichert':ci[0]>=0.5-b&&ci[1]<=0.5+b?'im Ziel gesichert':'unsicher';
+  return ci[1]<0.5-b-EPS||ci[0]>0.5+b+EPS?'gesichert':ci[0]>=0.5-b-EPS&&ci[1]<=0.5+b+EPS?'im Ziel gesichert':'unsicher';
 }
 
 // Kennzahlen aus Sicht der Partei, die in Partie g auf Startseite side(g) spielt (B01):

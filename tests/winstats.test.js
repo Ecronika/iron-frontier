@@ -81,3 +81,53 @@ test('Perzentile der Spieldauer (P90/P95) mit Interpolation',()=>{
   assert.strictEqual(W.percentile(a,0.9),900); assert.strictEqual(W.percentile(a,0.95),950);
   assert.strictEqual(W.percentile([5],0.95),5); assert.strictEqual(W.percentile([],0.9),null);
 });
+
+test('T39 (B09): exakte Grenzwerte 45, 48, 52 und 55 % zählen zur besseren Stufe',()=>{
+  const games=(w,l)=>[...Array(w)].map(()=>g('win',0)).concat([...Array(l)].map(()=>g('loss',1)));
+  const v=(w,kind)=>W.summarize(games(w,100-w),pakt,kind).verdict;
+  assert.deepStrictEqual([45,48,50,52,55].map(w=>v(w,'fraktion')),['akzeptabel','sehr gut','sehr gut','sehr gut','akzeptabel']);
+  assert.deepStrictEqual([40,45,55,60].map(w=>v(w,'spielweise')),['akzeptabel','sehr gut','sehr gut','akzeptabel']);
+  assert.strictEqual(v(39,'karte'),'untersuchen'); assert.strictEqual(v(44,'seite'),'untersuchen');
+});
+
+// Messskript tests/winrate.js (B10/B12): Fehlerbehandlung je Partie und Neuauswertung gespeicherter Rohdaten
+const fs=require('fs'), os=require('os'), path=require('path'), {execFileSync}=require('child_process');
+const WINRATE=path.join(__dirname,'winrate.js');
+const tmp=name=>path.join(fs.mkdtempSync(path.join(os.tmpdir(),'winrate-')),name);
+const META={commit:'abc1234',mode:'fraktionen',seeds:[401,412],maxTime:3000,maps:['grenzland','steppe'],diff:'normal',errors:0,date:'2026-12-16T03:03:17.167Z',runtime:4275};
+const runAus=(file,...extra)=>execFileSync(process.execPath,[WINRATE,'--aus',file,...extra],{env:process.env,encoding:'utf8',stdio:['ignore','pipe','pipe']});
+
+test('T36 (B10): eine Ausnahme während einer Partie wird als Fehlerpartie gespeichert, die Seite geschlossen',async()=>{
+  const {play}=require('./winrate');
+  let closed=0;
+  const page={on(){},async goto(){},async waitForTimeout(){},async evaluate(){ throw new Error('Simulationsfehler'); },async close(){ closed++; }};
+  const r={map:'steppe',seed:7,facs:['pakt','schwarm'],styles:['ausgewogen','ausgewogen']};
+  const g1=await play({async newPage(){ return page; }},r,'about:blank');
+  assert.strictEqual(g1.error,true); assert.strictEqual(g1.res,'error'); assert.strictEqual(g1.seed,7);
+  assert.ok(g1.errs.includes('Simulationsfehler')); assert.strictEqual(closed,1,'Seite auch im Fehlerfall geschlossen');
+  // auch eine Seite, die sich gar nicht öffnen lässt, beendet nur diese Partie
+  const g2=await play({async newPage(){ throw new Error('Browser weg'); }},r,'about:blank');
+  assert.deepStrictEqual([g2.error,g2.errs],[true,['Browser weg']]);
+  assert.strictEqual(W.summarize([g1,g2],pakt).errors,2);
+});
+
+test('T37 (B10): ausschließlich fehlerhafte Partien ergeben eine gültige Auswertung',()=>{
+  const games=[];
+  for(const map of META.maps) for(const facs of W.FACS) games.push({map,seed:401,facs,styles:['ausgewogen','ausgewogen'],res:'error',winner:null,error:true,errs:['boom']});
+  const f=tmp('fehler.json'); fs.writeFileSync(f,JSON.stringify({meta:{...META,errors:4},games}));
+  const out=runAus(f);  // wirft bei Exit-Code ≠ 0
+  assert.match(out,/gesamt +0 .*nicht auswertbar · 4 fehlerhaft/);
+  assert.match(out,/\npakt +– +– +– +– +–\n/);
+  assert.match(out,/4 fehlerhafte Partien/);
+});
+
+test('T38 (B12): --aus mit --json behält Commit, Seeds, Laufzeit und Messzeitpunkt des Messlaufs',()=>{
+  const games=META.maps.flatMap(map=>W.FACS.map((facs,i)=>({map,seed:401,facs,styles:['ausgewogen','ausgewogen'],res:i?'loss':'win',winner:i,time:900,income:[{erz:1,verkauf:0,erstattung:0,bonus:0},{erz:1,verkauf:0,erstattung:0,bonus:0}]})));
+  const f=tmp('roh.json'), out=tmp('neu.json');
+  fs.writeFileSync(f,JSON.stringify({meta:META,games}));
+  assert.match(runAus(f,'--json',out),/Commit abc1234, Seeds 401–412/);
+  const d=JSON.parse(fs.readFileSync(out,'utf8'));
+  for(const k of ['commit','mode','seeds','maxTime','maps','date','runtime']) assert.deepStrictEqual(d.meta[k],META[k],k);
+  assert.strictEqual(d.meta.auswertung.quelle,f); assert.ok(d.meta.auswertung.date>META.date);
+  assert.strictEqual(d.games.length,games.length);
+});

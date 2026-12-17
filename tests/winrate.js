@@ -20,10 +20,13 @@ const MODE=args[0]||'fraktionen', SEEDS=+args[1]||6, MAXT=+args[2]||3000;
 const MAPS=args[3]?args[3].split(','):['grenzland','flusstal','schlucht','steppe'];
 const runs=W.buildRuns(MODE,MAPS,SEEDS,AB).filter(r=>!ONLY||ONLY.split(',').includes(r.probe));
 
-async function play(browser,r){
-  const p=await browser.newPage(), errs=[];
+// B10: eine Ausnahme (Absturz der Seite, Fehler in evaluate) beendet nur diese Partie, nie den ganzen Messlauf
+async function play(browser,r,url=URL){
+  let p=null; const errs=[];
+  try{
+  p=await browser.newPage();
   p.on('pageerror',e=>errs.push(e.message));
-  await p.goto(URL); await p.waitForTimeout(100);
+  await p.goto(url); await p.waitForTimeout(100);
   const g=await p.evaluate(([r,maxt])=>{
     const G=__game; G.setSeed(r.seed*7919); G.startGame('normal','normal',r.map,r.facs,r.styles);
     // in Blöcken bis höchstens maxt; das Spielende hält endTime exakt fest
@@ -32,9 +35,10 @@ async function play(browser,r){
     return {res:res||'timeout',winner,time:Math.round((res?G.endTime:G.time)*10)/10,styles:G.AIS.map(a=>a.style),
       econCollapse:G.stats.map(s=>s.econCollapse),waves:G.AIS.map(a=>a.waves),units:G.stats.map(s=>({built:s.built,lost:s.lost,kills:s.kills,bLost:s.bLost})),econEnd:G.stats.map(s=>s.econEnd),income:G.stats.map(s=>({...s.income}))};
   },[r,MAXT]);
-  await p.close();
   // B10: fehlerhafte Partien bleiben mit ihren Meldungen in den Rohdaten, zählen aber in keiner Bewertung
   return errs.length?{...r,...g,error:true,errs}:{...r,...g};
+  }catch(e){ return {...r,res:'error',winner:null,error:true,errs:[...errs,String(e&&e.message||e)]}; }
+  finally{ if(p) await p.close().catch(()=>{}); }
 }
 
 const pct=v=>v==null?'    –  ':(v*100).toFixed(1).padStart(5)+' %';
@@ -49,16 +53,32 @@ function table(title,games,side,kind){
   }
 }
 
-(async()=>{
+// Commit des Repos; „+geändert“, wenn index.html nicht dem Commit entspricht
+function commitId(){
+  const root=path.resolve(__dirname,'..');
+  try{ return execSync('git rev-parse --short HEAD',{cwd:root}).toString().trim()+(execSync('git status --porcelain -- index.html',{cwd:root}).toString().trim()?'+geändert':''); }catch(e){ return null; }
+}
+// B10/B12: Messparameter. Bei --aus bleiben die des Messlaufs erhalten, die Neuauswertung steht unter „auswertung“.
+const metaOf=(games,t0)=>SAVED&&SAVED.meta
+  ? {...SAVED.meta,errors:games.filter(g=>g.error).length,auswertung:{commit:commitId(),date:new Date().toISOString(),quelle:FROM}}
+  : {commit:commitId(),mode:MODE,seeds:[AB+1,AB+SEEDS],maxTime:MAXT,maps:MAPS,diff:'normal',errors:games.filter(g=>g.error).length,date:new Date(t0).toISOString(),runtime:Math.round((Date.now()-t0)/1000),...(SAVED?{quelle:FROM}:{})};
+const save=(games,t0)=>{ if(JSON_OUT) fs.writeFileSync(JSON_OUT,JSON.stringify({meta:metaOf(games,t0),games})); };
+
+if(require.main===module) (async()=>{
   const queue=SAVED?[]:[...runs], games=SAVED?SAVED.games:[], t0=Date.now();
   if(!SAVED){
     const browser=await chromium.launch();
-    await Promise.all([0,1,2,3].map(async()=>{ while(queue.length){ const r=queue.shift(); games.push(await play(browser,r)); process.stderr.write('.'); } }));
-    await browser.close(); process.stderr.write('\n');
+    try{
+      await Promise.all([0,1,2,3].map(async()=>{ while(queue.length){ const r=queue.shift(); games.push(await play(browser,r)); process.stderr.write('.');
+        if(games.length%25===0) save(games,t0); } }));  // Zwischenstand, falls der Lauf abbricht
+    }finally{ await browser.close().catch(()=>{}); process.stderr.write('\n'); }
   }
   const order=g=>[MAPS.indexOf(g.map),g.seed,JSON.stringify(g.facs),JSON.stringify(g.styles)].join('|');
   games.sort((a,b)=>order(a)<order(b)?-1:1);
-  if(SAVED) console.log(`Auswertung von ${FROM}`+(SAVED.meta?` (Commit ${SAVED.meta.commit}, ${SAVED.meta.date.slice(0,10)})`:' (altes Format ohne Messparameter)'));
+  // Rohdaten vor den Tabellen sichern: ein Fehler in der Auswertung kostet so nie den Messlauf
+  save(games,t0);
+  const M=SAVED&&SAVED.meta;
+  if(SAVED) console.log(`Auswertung von ${FROM}`+(M?` (Commit ${M.commit}, Seeds ${M.seeds[0]}–${M.seeds[1]}, höchstens ${M.maxTime} s, gemessen ${M.date.slice(0,10)})`:' (altes Format ohne Messparameter)'));
   else console.log(`${games.length} Partien KI gegen KI (Normal), Seeds ${AB+1}–${AB+SEEDS} je Karte, gespiegelt, höchstens ${MAXT} s · ${Math.round((Date.now()-t0)/1000)} s Laufzeit`);
   console.log(`Siegrate = Siege / entschiedene Partien · Punkte: Unentschieden halb · Bewertung gesperrt ohne Entscheidungen oder bei über ${W.MAX_TIMEOUT*100} % Zeitüberschreitungen`);
   const lim=k=>`sehr gut ±${W.LIMITS[k][0]}, akzeptabel ±${W.LIMITS[k][1]} Prozentpunkte`;
@@ -87,13 +107,10 @@ function table(title,games,side,kind){
   console.log('\nEinnahmen je Partie'.padEnd(20)+'Erz'.padStart(8)+'Verkauf'.padStart(9)+'Erstatt.'.padStart(9)+'Bonus'.padStart(7)+'Erz-Anteil'.padStart(11));
   for(const pa of parties){
     const inc=games.filter(g=>!g.error).flatMap(g=>[0,1].filter(o=>(MODE==='spielweisen'?g.styles[o]:g.facs[o])===pa).map(o=>g.income[o]));
-    const a=k=>avg(inc.map(i=>i[k])), tot=a('erz')+a('verkauf')+a('erstattung')+a('bonus');
-    console.log(pa.padEnd(19)+a('erz').toFixed(0).padStart(8)+a('verkauf').toFixed(0).padStart(9)+a('erstattung').toFixed(0).padStart(9)+a('bonus').toFixed(0).padStart(7)+pct(a('erz')/tot).padStart(11));
+    const a=k=>avg(inc.map(i=>i[k])), tot=a('erz')+a('verkauf')+a('erstattung')+a('bonus'), f=v=>v==null?'–':v.toFixed(0);
+    console.log(pa.padEnd(19)+f(a('erz')).padStart(8)+f(a('verkauf')).padStart(9)+f(a('erstattung')).padStart(9)+f(a('bonus')).padStart(7)+(inc.length?pct(a('erz')/tot):'–').padStart(11));
   }
   const bad=games.filter(g=>g.error);
   if(bad.length) console.log(`\n${bad.length} fehlerhafte Partien (aus der Bewertung ausgeschlossen):`,[...new Set(bad.flatMap(g=>g.errs))].slice(0,5));
-  // B10: Commit und Messparameter im Datensatz, damit die Auswertung ohne Konsolenausgabe nachvollziehbar bleibt
-  let commit=null; try{ commit=execSync('git rev-parse --short HEAD',{cwd:__dirname}).toString().trim()+(execSync('git status --porcelain index.html',{cwd:__dirname}).toString().trim()?'+geändert':''); }catch(e){}
-  const meta={commit,mode:MODE,seeds:[AB+1,AB+SEEDS],maxTime:MAXT,maps:MAPS,diff:'normal',errors:bad.length,date:new Date().toISOString(),runtime:Math.round((Date.now()-t0)/1000)};
-  if(JSON_OUT) fs.writeFileSync(JSON_OUT,JSON.stringify({meta,games}));
 })();
+module.exports={play};

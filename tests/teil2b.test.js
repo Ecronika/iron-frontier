@@ -63,3 +63,28 @@ test('T33: Karten 0.4 Teil 2b – fünf Furten im Flusstal, fünf Durchlässe du
   assert.ok(Math.min(...r.schlucht.gaps)>=9,'Schluchten zu eng: '+r.schlucht.gaps);
   for(const m in r) assert.ok(r[m].linked,m+': Basen nicht verbunden');
 });
+
+// B11: Kartenanalyse aus tests/karten.js
+let karten;
+const analyse=async()=>karten||(karten=Object.fromEntries((await require('./karten').analyseMaps(browser,['grenzland','flusstal','schlucht','steppe'])).map(r=>[r.map,r])));
+
+test('T34 (B11): Kartenanalyse misst beide Startseiten symmetrisch',async()=>{
+  const r=await analyse();
+  for(const m in r){
+    assert.deepStrictEqual(r[m].sides[0],r[m].sides[1],m+': Erz der beiden Seiten ungleich');
+    assert.ok(isFinite(r[m].route)&&r[m].route>=75&&r[m].route<=95,m+': Fahrweg '+r[m].route);
+  }
+  // vorher bei asymmetrischem Bezugspunkt 17,0 k fernes Erz und 48,5 k umkämpft
+  assert.deepStrictEqual([r.grenzland.sides[0].far,r.grenzland.contested],[8763,54390]);
+});
+
+test('T35 (B11): unerreichbares Erz wird getrennt ausgewiesen, keine Erzmenge geht verloren',async()=>{
+  const r=await analyse();
+  for(const m in r){
+    const s=r[m].sides, sum=s.reduce((t,x)=>t+x.near+x.mid+x.far,0)+r[m].contested+r[m].unreachable;
+    assert.strictEqual(sum,r[m].total,m);
+  }
+  // bekannt: acht eingeschlossene Erzfelder im Flusstal (auch vor 0.4 Teil 2b), sonst keine
+  assert.strictEqual(r.flusstal.unreachable,2896);
+  for(const m of ['grenzland','schlucht','steppe']) assert.strictEqual(r[m].unreachable,0,m);
+});
