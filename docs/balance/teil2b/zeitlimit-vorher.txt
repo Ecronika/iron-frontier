@@ -1,0 +1,9 @@
+schlucht Seed 205 pakt/schwarm ausgewogen/defensiv: timeout nach 150:00 · zuletzt (150:00) Gebäuderuhe 7338 s, Schadensruhe 7334 s, Einheiten 0,9, Wirtschaft erschoepft,erschoepft, Plan ["kein bezahlbarer Weg","Angriff mit vorhandenen Einheiten"]
+flusstal Seed 201 pakt/schwarm defensiv/ausgewogen: timeout nach 150:00 · zuletzt (150:00) Gebäuderuhe 7155 s, Schadensruhe 7000 s, Einheiten 7,3, Wirtschaft erschoepft,erschoepft, Plan ["Angriff mit vorhandenen Einheiten","kein bezahlbarer Weg"]
+grenzland Seed 206 schwarm/pakt defensiv/ausgewogen: timeout nach 150:00 · zuletzt (150:00) Gebäuderuhe 6756 s, Schadensruhe 6757 s, Einheiten 9,1, Wirtschaft erschoepft,erschoepft, Plan ["Angriff mit vorhandenen Einheiten","kein bezahlbarer Weg"]
+steppe Seed 202 pakt/schwarm ausgewogen/defensiv: timeout nach 150:00 · zuletzt (150:00) Gebäuderuhe 7801 s, Schadensruhe 7802 s, Einheiten 0,43, Wirtschaft zusammengebrochen,stockend, Plan ["kein bezahlbarer Weg","Angriff mit vorhandenen Einheiten"]
+steppe Seed 202 schwarm/pakt defensiv/ausgewogen: timeout nach 150:00 · zuletzt (150:00) Gebäuderuhe 5643 s, Schadensruhe 5493 s, Einheiten 4,3, Wirtschaft erschoepft,erschoepft, Plan ["Angriff mit vorhandenen Einheiten","kein bezahlbarer Weg"]
+
+real	2m21.411s
+user	0m0.792s
+sys	0m0.319s

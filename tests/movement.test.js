@@ -203,6 +203,8 @@ const runS=(p,fn,arg)=>p.evaluate(([f,fn,arg])=>(new Function('S','arg','return 
 for(const [nr,c] of [['M01.1',[29,47,31,49]],['M01.2',[47,29,31,49]]]) test(nr+': langer Umweg auf der Felsenschlucht ('+c.slice(0,2).join('/')+' → '+c.slice(2).join('/')+') erreicht das Ziel',async()=>{
   const {p,errs}=await gameS();
   const r=await runS(p,(S,[sx,sy,tx,ty])=>{const {G,T,drive}=S;
+    // Seit 0.4 Teil 2b hat die Felsenschlucht keine so langen Umwege mehr: Felswand quer zum Ziel, Durchlass erst bei x > 62
+    for(let x=8;x<=62;x++) for(const k of [78,79]) G.terrain[(k-x)*80+x]=1;
     const u=G.addUnit('rifle',sx*T+16,sy*T+16,0); G.issueMove([u],tx,ty,false); const wp=u.path.length;
     const t=drive([u],150);
     return {wp,t,at:[Math.floor(u.x/T),Math.floor(u.y/T)],left:u.orders.length,aborts:G.moveStats[0].abort};},c);

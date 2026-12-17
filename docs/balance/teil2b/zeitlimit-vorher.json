@@ -1,0 +1,4721 @@
+[
+ {
+  "map": "schlucht",
+  "seed": 205,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "defensiv"
+  ],
+  "res": "timeout",
+  "time": 9000,
+  "log": [
+   {
+    "t": 2400,
+    "ruheGebaeude": 738,
+    "ruheSchaden": 734,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 2700,
+    "ruheGebaeude": 1038,
+    "ruheSchaden": 1034,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3000,
+    "ruheGebaeude": 1338,
+    "ruheSchaden": 1334,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3300,
+    "ruheGebaeude": 1638,
+    "ruheSchaden": 1634,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3600,
+    "ruheGebaeude": 1938,
+    "ruheSchaden": 1934,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3900,
+    "ruheGebaeude": 2238,
+    "ruheSchaden": 2234,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4200,
+    "ruheGebaeude": 2538,
+    "ruheSchaden": 2534,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4500,
+    "ruheGebaeude": 2838,
+    "ruheSchaden": 2834,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4800,
+    "ruheGebaeude": 3138,
+    "ruheSchaden": 3134,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5100,
+    "ruheGebaeude": 3438,
+    "ruheSchaden": 3434,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5400,
+    "ruheGebaeude": 3738,
+    "ruheSchaden": 3734,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5700,
+    "ruheGebaeude": 4038,
+    "ruheSchaden": 4034,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6000,
+    "ruheGebaeude": 4338,
+    "ruheSchaden": 4334,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6300,
+    "ruheGebaeude": 4638,
+    "ruheSchaden": 4634,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6600,
+    "ruheGebaeude": 4938,
+    "ruheSchaden": 4934,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6900,
+    "ruheGebaeude": 5238,
+    "ruheSchaden": 5234,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7200,
+    "ruheGebaeude": 5538,
+    "ruheSchaden": 5534,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7500,
+    "ruheGebaeude": 5838,
+    "ruheSchaden": 5834,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7800,
+    "ruheGebaeude": 6138,
+    "ruheSchaden": 6134,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8100,
+    "ruheGebaeude": 6438,
+    "ruheSchaden": 6434,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8400,
+    "ruheGebaeude": 6738,
+    "ruheSchaden": 6734,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8700,
+    "ruheGebaeude": 7038,
+    "ruheSchaden": 7034,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 9000,
+    "ruheGebaeude": 7338,
+    "ruheSchaden": 7334,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     29,
+     0
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     4
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "flusstal",
+  "seed": 201,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "defensiv",
+   "ausgewogen"
+  ],
+  "res": "timeout",
+  "time": 9000,
+  "log": [
+   {
+    "t": 2400,
+    "ruheGebaeude": 555,
+    "ruheSchaden": 400,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 2700,
+    "ruheGebaeude": 855,
+    "ruheSchaden": 700,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3000,
+    "ruheGebaeude": 1155,
+    "ruheSchaden": 1000,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3300,
+    "ruheGebaeude": 1455,
+    "ruheSchaden": 1300,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3600,
+    "ruheGebaeude": 1755,
+    "ruheSchaden": 1600,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3900,
+    "ruheGebaeude": 2055,
+    "ruheSchaden": 1900,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4200,
+    "ruheGebaeude": 2355,
+    "ruheSchaden": 2200,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4500,
+    "ruheGebaeude": 2655,
+    "ruheSchaden": 2500,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4800,
+    "ruheGebaeude": 2955,
+    "ruheSchaden": 2800,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5100,
+    "ruheGebaeude": 3255,
+    "ruheSchaden": 3100,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5400,
+    "ruheGebaeude": 3555,
+    "ruheSchaden": 3400,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5700,
+    "ruheGebaeude": 3855,
+    "ruheSchaden": 3700,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6000,
+    "ruheGebaeude": 4155,
+    "ruheSchaden": 4000,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6300,
+    "ruheGebaeude": 4455,
+    "ruheSchaden": 4300,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6600,
+    "ruheGebaeude": 4755,
+    "ruheSchaden": 4600,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6900,
+    "ruheGebaeude": 5055,
+    "ruheSchaden": 4900,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7200,
+    "ruheGebaeude": 5355,
+    "ruheSchaden": 5200,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7500,
+    "ruheGebaeude": 5655,
+    "ruheSchaden": 5500,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7800,
+    "ruheGebaeude": 5955,
+    "ruheSchaden": 5800,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8100,
+    "ruheGebaeude": 6255,
+    "ruheSchaden": 6100,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8400,
+    "ruheGebaeude": 6555,
+    "ruheSchaden": 6400,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8700,
+    "ruheGebaeude": 6855,
+    "ruheSchaden": 6700,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 9000,
+    "ruheGebaeude": 7155,
+    "ruheSchaden": 7000,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     7,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     62,
+     29
+    ],
+    "abbrueche": [
+     0,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     5,
+     0
+    ],
+    "patt": [
+     "Seite 0: 5 untätige Einheiten trotz erreichbarer Feindgebäude",
+     "keine Erzlieferungen"
+    ]
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "grenzland",
+  "seed": 206,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "defensiv",
+   "ausgewogen"
+  ],
+  "res": "timeout",
+  "time": 9000,
+  "log": [
+   {
+    "t": 2400,
+    "ruheGebaeude": 156,
+    "ruheSchaden": 157,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": null
+   },
+   {
+    "t": 2700,
+    "ruheGebaeude": 456,
+    "ruheSchaden": 457,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3000,
+    "ruheGebaeude": 756,
+    "ruheSchaden": 757,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3300,
+    "ruheGebaeude": 1056,
+    "ruheSchaden": 1057,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3600,
+    "ruheGebaeude": 1356,
+    "ruheSchaden": 1357,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3900,
+    "ruheGebaeude": 1656,
+    "ruheSchaden": 1657,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4200,
+    "ruheGebaeude": 1956,
+    "ruheSchaden": 1957,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4500,
+    "ruheGebaeude": 2256,
+    "ruheSchaden": 2257,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4800,
+    "ruheGebaeude": 2556,
+    "ruheSchaden": 2557,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5100,
+    "ruheGebaeude": 2856,
+    "ruheSchaden": 2857,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5400,
+    "ruheGebaeude": 3156,
+    "ruheSchaden": 3157,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5700,
+    "ruheGebaeude": 3456,
+    "ruheSchaden": 3457,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6000,
+    "ruheGebaeude": 3756,
+    "ruheSchaden": 3757,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6300,
+    "ruheGebaeude": 4056,
+    "ruheSchaden": 4057,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6600,
+    "ruheGebaeude": 4356,
+    "ruheSchaden": 4357,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6900,
+    "ruheGebaeude": 4656,
+    "ruheSchaden": 4657,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7200,
+    "ruheGebaeude": 4956,
+    "ruheSchaden": 4957,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7500,
+    "ruheGebaeude": 5256,
+    "ruheSchaden": 5257,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7800,
+    "ruheGebaeude": 5556,
+    "ruheSchaden": 5557,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8100,
+    "ruheGebaeude": 5856,
+    "ruheSchaden": 5857,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8400,
+    "ruheGebaeude": 6156,
+    "ruheSchaden": 6157,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8700,
+    "ruheGebaeude": 6456,
+    "ruheSchaden": 6457,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 9000,
+    "ruheGebaeude": 6756,
+    "ruheSchaden": 6757,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     9,
+     1
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     21
+    ],
+    "abbrueche": [
+     0,
+     2
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     1,
+     null
+    ],
+    "untaetig": [
+     3,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 202,
+  "facs": [
+   "pakt",
+   "schwarm"
+  ],
+  "styles": [
+   "ausgewogen",
+   "defensiv"
+  ],
+  "res": "timeout",
+  "time": 9000,
+  "log": [
+   {
+    "t": 2400,
+    "ruheGebaeude": 1201,
+    "ruheSchaden": 1202,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 2700,
+    "ruheGebaeude": 1501,
+    "ruheSchaden": 1502,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3000,
+    "ruheGebaeude": 1801,
+    "ruheSchaden": 1802,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3300,
+    "ruheGebaeude": 2101,
+    "ruheSchaden": 2102,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3600,
+    "ruheGebaeude": 2401,
+    "ruheSchaden": 2402,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 3900,
+    "ruheGebaeude": 2701,
+    "ruheSchaden": 2702,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4200,
+    "ruheGebaeude": 3001,
+    "ruheSchaden": 3002,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4500,
+    "ruheGebaeude": 3301,
+    "ruheSchaden": 3302,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4800,
+    "ruheGebaeude": 3601,
+    "ruheSchaden": 3602,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5100,
+    "ruheGebaeude": 3901,
+    "ruheSchaden": 3902,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5400,
+    "ruheGebaeude": 4201,
+    "ruheSchaden": 4202,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5700,
+    "ruheGebaeude": 4501,
+    "ruheSchaden": 4502,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6000,
+    "ruheGebaeude": 4801,
+    "ruheSchaden": 4802,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6300,
+    "ruheGebaeude": 5101,
+    "ruheSchaden": 5102,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6600,
+    "ruheGebaeude": 5401,
+    "ruheSchaden": 5402,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6900,
+    "ruheGebaeude": 5701,
+    "ruheSchaden": 5702,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7200,
+    "ruheGebaeude": 6001,
+    "ruheSchaden": 6002,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7500,
+    "ruheGebaeude": 6301,
+    "ruheSchaden": 6302,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7800,
+    "ruheGebaeude": 6601,
+    "ruheSchaden": 6602,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8100,
+    "ruheGebaeude": 6901,
+    "ruheSchaden": 6902,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8400,
+    "ruheGebaeude": 7201,
+    "ruheSchaden": 7202,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8700,
+    "ruheGebaeude": 7501,
+    "ruheSchaden": 7502,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 9000,
+    "ruheGebaeude": 7801,
+    "ruheSchaden": 7802,
+    "plan": [
+     "kein bezahlbarer Weg",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     0,
+     43
+    ],
+    "wirtschaft": [
+     "zusammengebrochen",
+     "stockend"
+    ],
+    "credits": [
+     162,
+     11500
+    ],
+    "abbrueche": [
+     3,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     null,
+     1
+    ],
+    "untaetig": [
+     0,
+     40
+    ],
+    "patt": [
+     "Seite 1: 40 untätige Einheiten trotz erreichbarer Feindgebäude (KI kennt keins davon)",
+     "keine Erzlieferungen"
+    ]
+   }
+  ],
+  "errs": []
+ },
+ {
+  "map": "steppe",
+  "seed": 202,
+  "facs": [
+   "schwarm",
+   "pakt"
+  ],
+  "styles": [
+   "defensiv",
+   "ausgewogen"
+  ],
+  "res": "timeout",
+  "time": 9000,
+  "log": [
+   {
+    "t": 2400,
+    "ruheGebaeude": 43,
+    "ruheSchaden": 0,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     6,
+     4
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     8,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     13,
+     15
+    ],
+    "untaetig": [
+     2,
+     1
+    ],
+    "patt": null
+   },
+   {
+    "t": 2700,
+    "ruheGebaeude": 43,
+    "ruheSchaden": 6,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     4,
+     9
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     10,
+     13
+    ],
+    "untaetig": [
+     1,
+     4
+    ],
+    "patt": null
+   },
+   {
+    "t": 3000,
+    "ruheGebaeude": 17,
+    "ruheSchaden": 0,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     5,
+     5
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     70
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     7,
+     7
+    ],
+    "untaetig": [
+     0,
+     1
+    ],
+    "patt": null
+   },
+   {
+    "t": 3300,
+    "ruheGebaeude": 43,
+    "ruheSchaden": 0,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "Angriff mit vorhandenen Einheiten"
+    ],
+    "einheiten": [
+     3,
+     6
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     50,
+     70
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     3,
+     6
+    ],
+    "untaetig": [
+     1,
+     1
+    ],
+    "patt": null
+   },
+   {
+    "t": 3600,
+    "ruheGebaeude": 243,
+    "ruheSchaden": 94,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": null
+   },
+   {
+    "t": 3900,
+    "ruheGebaeude": 543,
+    "ruheSchaden": 394,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4200,
+    "ruheGebaeude": 843,
+    "ruheSchaden": 694,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4500,
+    "ruheGebaeude": 1143,
+    "ruheSchaden": 994,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 4800,
+    "ruheGebaeude": 1443,
+    "ruheSchaden": 1293,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5100,
+    "ruheGebaeude": 1743,
+    "ruheSchaden": 1593,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5400,
+    "ruheGebaeude": 2043,
+    "ruheSchaden": 1893,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 5700,
+    "ruheGebaeude": 2343,
+    "ruheSchaden": 2193,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6000,
+    "ruheGebaeude": 2643,
+    "ruheSchaden": 2493,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6300,
+    "ruheGebaeude": 2943,
+    "ruheSchaden": 2793,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6600,
+    "ruheGebaeude": 3243,
+    "ruheSchaden": 3093,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 6900,
+    "ruheGebaeude": 3543,
+    "ruheSchaden": 3393,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7200,
+    "ruheGebaeude": 3843,
+    "ruheSchaden": 3693,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7500,
+    "ruheGebaeude": 4143,
+    "ruheSchaden": 3993,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 7800,
+    "ruheGebaeude": 4443,
+    "ruheSchaden": 4293,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8100,
+    "ruheGebaeude": 4743,
+    "ruheSchaden": 4593,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8400,
+    "ruheGebaeude": 5043,
+    "ruheSchaden": 4893,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 8700,
+    "ruheGebaeude": 5343,
+    "ruheSchaden": 5193,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   },
+   {
+    "t": 9000,
+    "ruheGebaeude": 5643,
+    "ruheSchaden": 5493,
+    "plan": [
+     "Angriff mit vorhandenen Einheiten",
+     "kein bezahlbarer Weg"
+    ],
+    "einheiten": [
+     4,
+     3
+    ],
+    "wirtschaft": [
+     "erschoepft",
+     "erschoepft"
+    ],
+    "credits": [
+     0,
+     20
+    ],
+    "abbrueche": [
+     1,
+     0
+    ],
+    "bewegungsabbrueche": [
+     0,
+     0
+    ],
+    "erreichbar": [
+     2,
+     null
+    ],
+    "untaetig": [
+     2,
+     0
+    ],
+    "patt": [
+     "keine Erzlieferungen"
+    ]
+   }
+  ],
+  "errs": []
+ }
+]

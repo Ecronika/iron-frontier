@@ -1,0 +1,57 @@
+576 Partien KI gegen KI (Normal), Seeds 401–412 je Karte, gespiegelt, höchstens 3000 s · 4275 s Laufzeit
+Siegrate = Siege / entschiedene Partien · Punkte: Unentschieden halb · Bewertung gesperrt ohne Entscheidungen oder bei über 10 % Zeitüberschreitungen
+Grenzen (B09): Fraktion/Startseite gesamt sehr gut ±2, akzeptabel ±5 Prozentpunkte · Spielweise sehr gut ±5, akzeptabel ±10 Prozentpunkte · einzelne Karte sehr gut ±5, akzeptabel ±10 Prozentpunkte
+
+Spielweise „angriff“ gegen „ausgewogen“ (aus Sicht von „angriff“)
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+grenzland        48    29    19      0    0    60.4 %   46.3 % –  73.0 %    60.4 %  10.4 %  untersuchen (unsicher)
+flusstal         48    28    20      0    0    58.3 %   44.3 % –  71.2 %    58.3 %   8.3 %  akzeptabel (unsicher)
+schlucht         48    21    27      0    0    43.8 %   30.7 % –  57.7 %    43.8 %   6.3 %  akzeptabel (unsicher)
+steppe           48    11    37      0    0    22.9 %   13.3 % –  36.5 %    22.9 %  27.1 %  untersuchen (gesichert)
+gesamt          192    89   103      0    0    46.4 %   39.4 % –  53.4 %    46.4 %   3.6 %  sehr gut (unsicher)
+
+Spielweise „wirtschaft“ gegen „ausgewogen“ (aus Sicht von „wirtschaft“)
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+grenzland        48    36    11      0    1    76.6 %   62.8 % –  86.4 %    76.6 %  26.6 %  untersuchen (gesichert)
+flusstal         48    27    21      0    0    56.3 %   42.3 % –  69.3 %    56.3 %   6.3 %  akzeptabel (unsicher)
+schlucht         48    15    33      0    0    31.3 %   19.9 % –  45.3 %    31.3 %  18.8 %  untersuchen (unsicher)
+steppe           48    33    15      0    0    68.8 %   54.7 % –  80.1 %    68.8 %  18.8 %  untersuchen (unsicher)
+gesamt          192   111    80      0    1    58.1 %   51.0 % –  64.9 %    58.1 %   8.1 %  akzeptabel (unsicher)
+
+Spielweise „defensiv“ gegen „ausgewogen“ (aus Sicht von „defensiv“)
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+grenzland        48    25    23      0    0    52.1 %   38.3 % –  65.5 %    52.1 %   2.1 %  sehr gut (unsicher)
+flusstal         48    12    36      0    0    25.0 %   14.9 % –  38.8 %    25.0 %  25.0 %  untersuchen (gesichert)
+schlucht         48    10    38      0    0    20.8 %   11.7 % –  34.3 %    20.8 %  29.2 %  untersuchen (gesichert)
+steppe           48    20    27      0    1    42.6 %   29.5 % –  56.7 %    42.6 %   7.4 %  akzeptabel (unsicher)
+gesamt          192    67   124      0    1    35.1 %   28.7 % –  42.1 %    35.1 %  14.9 %  untersuchen (unsicher)
+
+Spielweise × Fraktion (aus Sicht der untersuchten Spielweise)
+Spielweise  Fraktion   Partien Siege Nied. Zeit  Siegrate  95-%-Intervall
+angriff     pakt            96    35    61    0    36.5 %   27.5 % –  46.4 %
+angriff     schwarm         96    54    42    0    56.3 %   46.3 % –  65.7 %
+wirtschaft  pakt            96    48    48    0    50.0 %   40.2 % –  59.8 %
+wirtschaft  schwarm         96    63    32    1    66.3 %   56.3 % –  75.0 %
+defensiv    pakt            96    29    67    0    30.2 %   21.9 % –  40.0 %
+defensiv    schwarm         96    38    57    1    40.0 %   30.7 % –  50.1 %
+
+Kontrolle: Startseite links oben (Besitzer 0) – sollte nahe 50 % liegen
+Karte       Partien Siege Nied. Unent. Zeit  Siegrate  95-%-Intervall       Punkte    Abw.  Bewertung
+grenzland       144    76    67      0    1    53.1 %   45.0 % –  61.1 %    53.1 %   3.1 %  sehr gut (unsicher)
+flusstal        144    63    81      0    0    43.8 %   35.9 % –  51.9 %    43.8 %   6.3 %  akzeptabel (unsicher)
+schlucht        144    68    76      0    0    47.2 %   39.2 % –  55.3 %    47.2 %   2.8 %  sehr gut (unsicher)
+steppe          144    62    81      0    1    43.4 %   35.5 % –  51.5 %    43.4 %   6.6 %  akzeptabel (unsicher)
+gesamt          576   269   305      0    2    46.9 %   42.8 % –  51.0 %    46.9 %   3.1 %  akzeptabel (unsicher)
+
+Spieldauer   Mittel  Median    P90    P95  längste | Endspiel: Partien  Mittel  Median    P90    P95  längstes
+grenzland     18:35   17:27  22:58  36:01    44:31                 138    2:35    0:44   4:33  16:26     26:31
+flusstal      16:06   15:07  18:49  25:23    41:19                 134    2:02    0:34   3:12  12:48     24:59
+schlucht      15:06   14:24  17:27  23:01    37:07                 141    2:17    1:07   3:21  11:33     25:17
+steppe        19:04   18:16  21:48  30:58    42:57                 141    2:23    1:03   3:24  13:10     25:37
+gesamt        17:12   15:53  21:09  31:18    44:31                 554    2:20    0:49   3:27  14:58     26:31
+
+Einnahmen je Partie     Erz  Verkauf Erstatt.  Bonus Erz-Anteil
+ausgewogen            50828      779      259      0     98.0 %
+angriff               47122      773      361      0     97.6 %
+wirtschaft            53637      683      222      0     98.3 %
+defensiv              50436      991      410      0     97.3 %

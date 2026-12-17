@@ -348,9 +348,9 @@ function noise2(x,y,s){
 // Alle Karten sind punktsymmetrisch (faire Startbedingungen). Start: links oben (Spieler) / rechts unten (KI).
 const MAPS={
   grenzland:{name:'Grenzland',desc:'Ausgewogen: verstreute Seen und Felsen, ein offener Weg durch die Mitte.'},
-  flusstal:{name:'Flusstal',desc:'Ein Fluss trennt die Basen. Drei Furten sind die einzigen Übergänge – reiches Erz in der umkämpften Mitte.'},
+  flusstal:{name:'Flusstal',desc:'Ein Fluss trennt die Basen. Fünf Furten sind die einzigen Übergänge – reiches Erz in der umkämpften Mitte.'},
   schlucht:{name:'Felsenschlucht',desc:'Drei Schluchten führen zum Gegner. Engstellen belohnen Verteidigung und Flankenangriffe.'},
-  steppe:{name:'Offene Steppe',desc:'Kaum Hindernisse, viele kleine Erzfelder. Schnelles, offensives Spiel.'},
+  steppe:{name:'Offene Steppe',desc:'Weite Ebene mit einzelnen Felsriegeln, viele kleine Erzfelder. Schnelles, offensives Spiel.'},
 };
 let mapId='grenzland';
 function genMap(id){
@@ -363,19 +363,22 @@ function genMap(id){
     const n=noise2(x+ox,y+ox*0.7,9)*0.65+noise2(x+99+ox,y+31,4)*0.35;
     let t=n<0.24?WATER:n<0.29?SAND:n>0.78?ROCK:GRASS;
     if(id==='steppe') t=n<0.17?WATER:n<0.24?SAND:n>0.86?ROCK:GRASS;
-    if(id==='schlucht') t=n>0.42?ROCK:n>0.38?SAND:GRASS;
+    if(id==='schlucht') t=n>0.47?ROCK:n>0.43?SAND:GRASS;
     terrain[y*MW+x]=t;
   }
   if(id==='flusstal'){ // breiter Fluss entlang der Diagonale, drei Furten
     for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){ const d=Math.abs(x+y-(MW-1)); if(d<=4) terrain[y*MW+x]=WATER; else if(d<=6&&terrain[y*MW+x]===WATER) terrain[y*MW+x]=SAND; }
-    for(const [fx,fy] of [[39,40],[19,60],[60,19]]) carve(fx-4,fy-4,fx+4,fy+4,2,SAND);
+    for(const [fx,fy] of [[39,40],[19,60],[60,19],[29,50],[50,29]]) carve(fx-4,fy-4,fx+4,fy+4,2,SAND); // fünf Furten (0.4 Teil 2b)
     field(33,38,3,true); field(25,46,3,false);
   }
   if(id==='schlucht'){ // drei Schluchten: Mitte, über rechts oben, über links unten
-    carve(14,16,39,40,3,GRASS); carve(20,12,62,10,2,GRASS); carve(62,10,70,40,2,GRASS); carve(12,20,10,62,2,GRASS); carve(10,62,40,70,2,GRASS);
+    // breitere Schluchten und eine Querverbindung vor der Basis (0.4 Teil 2b: Engstellen gaben dem Eisenpakt 76 %)
+    carve(14,16,39,40,6,GRASS); carve(30,8,8,30,2,GRASS); carve(20,12,62,10,3,GRASS); carve(62,10,70,40,3,GRASS); carve(12,20,10,62,3,GRASS); carve(10,62,40,70,3,GRASS);
     field(36,36,4,true); field(52,12,3,false); field(10,44,3,false);
   }
-  if(id==='steppe'){ for(const [x,y] of [[30,14],[14,30],[34,30],[24,40],[46,8],[8,46],[40,22],[28,24]]) field(x,y,3,false); }
+  if(id==='steppe'){ for(const [x,y] of [[30,14],[14,30],[34,30],[24,40],[46,8],[8,46],[40,22],[28,24]]) field(x,y,3,false);
+    // vier Felsriegel quer zur Mitte, fünf Durchlässe (0.4 Teil 2b: auf der völlig offenen Steppe gewann der Schwarm 72 %)
+    for(const [a,b] of [[4,24],[29,37]]) for(const [x0,x1] of [[a,b],[79-b,79-a]]) carve(x0,79-x0,x1,79-x1,1,ROCK); }
   for(let y=5;y<20;y++)for(let x=5;x<22;x++) terrain[y*MW+x]=GRASS; // Startgelände
   if(id==='grenzland'){ // bisheriger Korridor & Felder
     for(let i=0;i<MW;i++){ const x=i, y=Math.min(MH-1,i); for(let o=-1;o<=1;o++){ const yy=Math.min(MH-1,Math.max(0,y+o)); if(terrain[yy*MW+x]!==GRASS) terrain[yy*MW+x]=SAND; } } }
@@ -399,7 +402,7 @@ const credits=[5000,5000];
 // income: Einnahmen nach Quelle (erz, verkauf, erstattung, bonus). Wirtschaftsausfall = Wirtschaft erschöpft oder zusammengebrochen
 // (keine nutzbare Erzversorgung; Verkäufe, Erstattungen und KI-Bonus zählen nicht), gemessen alle 10 s:
 // econCollapse: erster Ausfall · econEnd: Beginn der aktuellen, ununterbrochenen Ausfallphase (null, solange die Wirtschaft läuft)
-const newStats=()=>({built:0,lost:0,kills:0,harvested:0,bKilled:0,bLost:0,infBuilt:0,income:{erz:0,verkauf:0,erstattung:0,bonus:0},econCollapse:null,econEnd:null});
+const newStats=()=>({built:0,lost:0,kills:0,harvested:0,bKilled:0,bLost:0,infBuilt:0,income:{erz:0,verkauf:0,erstattung:0,bonus:0},econCollapse:null,econEnd:null,cancels:0});
 const stats=[0,1].map(newStats);
 const TUT={}; // Praxis-Fortschritt im Lernmodus (bewegt, Vorrang gesetzt, Angriffsmarsch)
 let tick=0, entities=[], nextId=1, selected=[], placing=null, cam={x:0,y:0}, effects=[], gameOver=false, gameTime=0;
@@ -1064,7 +1067,7 @@ function enqueue(k,o){
   q.push({type:k,paid:0,progress:0,ready:false}); return true;
 }
 function dequeue(k,o){ // letzten Auftrag dieses Typs entfernen
-  const q=prod[o][queueOf(k)]; for(let i=q.length-1;i>=0;i--) if(q[i].type===k){ earn(o,q[i].paid,'erstattung'); q.splice(i,1); if(placing===k&&!q.some(x=>x.ready)) placing=null; return true; } return false;
+  const q=prod[o][queueOf(k)]; for(let i=q.length-1;i>=0;i--) if(q[i].type===k){ earn(o,q[i].paid,'erstattung'); q.splice(i,1); stats[o].cancels++; if(placing===k&&!q.some(x=>x.ready)) placing=null; return true; } return false;
 }
 // Zustände je Auftrag: wait (Warteschlange), run, credits, power, ready, blocked, nobld
 const STATUS={wait:'In Warteschlange',run:'In Produktion',credits:'Wartet auf Credits',power:'Verlangsamt: Energiemangel',ready:'Fertig – zum Platzieren anklicken',blocked:'Ausgang blockiert',nobld:'Produktionsgebäude fehlt'};
@@ -1337,6 +1340,7 @@ function stallInfo(){
   info.eco=[0,1].map(econState);
   info.plan=[0,1].map(o=>AIS[o]?AIS[o].plan||null:null); // nächster Schritt der KI
   info.canAct=[0,1].map(canStillAct);
+  info.units=[0,1].map(o=>units(o).length); info.cancels=stats.map(s=>s.cancels); info.credits=credits.map(Math.round);
   info.drawIn=STALL.draw===null?null:Math.max(0,Math.round(DRAW_WAIT-(t-STALL.draw)));
   info.stalled=info.sinceBuildings>=300&&info.sinceDamage>=120;
   info.reasons=[];
@@ -1908,21 +1912,47 @@ const DIFFS={
   hard:  {name:'Schwer', eco:1.1, build:1.1, startCredits:6000,firstAttack:390,interval:100,wave:8, waveGrow:3,waveCap:24,reserve:300, trickle:1,harvPerRef:1.5,turrets:4,tankShare:0.45,focus:true, retreat:true, startArmy:['rifle','rifle','rifle','rocket','tank'],extraProd:2,powerMargin:40,ecoFirst:true,repair:true,targeting:'smart',special:0.4,scoutAt:60,scoutEvery:45,probeAt:170,probe:4},
 };
 const ECO=[1,1], BUILD=[1,1];
-// KI-Spielweisen: verändern Bauliste und Angriffsverhalten auf jedem Schwierigkeitsgrad (nicht Wirtschaftsfaktor oder Tempo)
+// KI-Spielweisen: verändern Bauliste und Angriffsverhalten auf jedem Schwierigkeitsgrad (nicht Wirtschaftsfaktor oder Tempo).
+// „Ausgewogen“ ist die Grundlage (B07: zweite Raffinerie vor den Türmen, zwei Sammler je Raffinerie, größere Wellen);
+// die übrigen Persönlichkeiten verändern diese Werte (c = Werte nach „ausgewogen“).
 const STYLES={
-  ausgewogen:{name:'Ausgewogen',desc:'Wellen in festem Takt, gemischte Verteidigung',mod:()=>({})},
+  ausgewogen:{name:'Ausgewogen',desc:'Wellen in festem Takt, gemischte Verteidigung',
+    mod:c=>({ecoFirst:true,harvPerRef:2,wave:c.wave+3,waveCap:c.waveCap+4})},
   angriff:{name:'Angriffslustig',desc:'Frühe, häufige, kleinere Angriffe, wenig Türme',
-    mod:c=>({firstAttack:Math.round(c.firstAttack*0.7),interval:Math.round(c.interval*0.8),wave:Math.max(3,c.wave-2),waveGrow:Math.max(1,c.waveGrow-1),turrets:Math.max(0,c.turrets-1),reserve:Math.round(c.reserve*0.6),tankShare:Math.min(0.9,c.tankShare+0.1),probeAt:Math.round(c.probeAt*0.7)})},
-  wirtschaft:{name:'Wirtschaftlich',desc:'Zweite Raffinerie früh, mehr Sammler, späte große Wellen',
-    mod:c=>({ecoFirst:true,harvPerRef:2,firstAttack:Math.round(c.firstAttack*1.3),wave:c.wave+3,waveCap:c.waveCap+4})},
-  defensiv:{name:'Verteidigend',desc:'Viele Türme, große Rücklage, späte Angriffe mit Rückzug',
-    mod:c=>({turrets:c.turrets+2,firstAttack:Math.round(c.firstAttack*1.4),interval:Math.round(c.interval*1.2),reserve:c.reserve+300,retreat:true})},
+    mod:c=>({firstAttack:Math.round(c.firstAttack*0.75),interval:Math.round(c.interval*0.85),wave:Math.max(3,c.wave-2),waveGrow:Math.max(1,c.waveGrow-1),turrets:Math.max(0,c.turrets-1),reserve:Math.round(c.reserve*0.6),tankShare:Math.min(0.9,c.tankShare+0.1),probeAt:Math.round(c.probeAt*0.7)})},
+  wirtschaft:{name:'Wirtschaftlich',desc:'Mehr Sammler, weniger Türme, späte Angriffe',
+    mod:c=>({harvPerRef:2.5,firstAttack:Math.round(c.firstAttack*1.3),turrets:Math.max(0,c.turrets-1)})},
+  defensiv:{name:'Verteidigend',desc:'Mehr Türme, Rücklage, späte Angriffe mit Rückzug',
+    mod:c=>({turrets:c.turrets+1,firstAttack:Math.round(c.firstAttack*1.3),interval:Math.round(c.interval*1.2),reserve:c.reserve+200,retreat:true})},
 };
-const styledCfg=(cfg,style)=>STYLES[style]&&style!=='ausgewogen'?Object.assign({},cfg,STYLES[style].mod(cfg)):cfg;
+// Fraktionsprofile (B06): dieselbe Persönlichkeit wirkt je Fraktion verschieden, weil Kosten, Tempo und Einheiten
+// verschieden sind. vehSpare/vehQueue: Rücklage über der Reserve und Warteschlange für Kampffahrzeuge.
+// styles: Korrektur je Spielweise, angewandt nach der Persönlichkeit (c = bereits angepasste Werte).
+const FAC_AI={
+  // Eisenpakt: Türme +25 % und Haubitze mit Reichweite 9 – verteidigend mehr Türme, mehr Panzer und Haubitzen dahinter
+  pakt:{vehSpare:800,vehQueue:1,styles:{
+    defensiv:c=>({turrets:c.turrets+1,special:0.6,tankShare:Math.min(0.9,c.tankShare+0.15)}),
+  }},
+  // Funkenschwarm: schnell und billig – jede Abweichung von „ausgewogen“ wirkt stärker, deshalb gemäßigter
+  schwarm:{vehSpare:600,vehQueue:2,styles:{
+    angriff:c=>({wave:c.wave+1,interval:Math.round(c.interval/0.85)}),
+    wirtschaft:c=>({harvPerRef:2,turrets:c.turrets+1,wave:Math.max(3,c.wave-2)}),
+    // Rückzug zur Wartung lohnt sich für die schnellen Schwarmfahrzeuge zu sehr (gemessen 73 % gegen 43 % ohne)
+    defensiv:c=>({firstAttack:Math.round(c.firstAttack*1.3),interval:Math.round(c.interval*1.15),reserve:c.reserve+200,retreat:false}),
+  }},
+};
+// Schwierigkeitsgrad → Persönlichkeit → Fraktionsprofil
+function styledCfg(cfg,style,fac){
+  const c=Object.assign({},cfg,STYLES.ausgewogen.mod(cfg)), F=FAC_AI[fac];
+  if(style!=='ausgewogen'&&STYLES[style]) Object.assign(c,STYLES[style].mod(c));
+  if(!F) return c;
+  Object.assign(c,{vehSpare:F.vehSpare,vehQueue:F.vehQueue});
+  return F.styles[style]?Object.assign(c,F.styles[style](c)):c;
+}
 // ===================== Gegner-KI (pro Besitzer, parametrisiert) =====================
 function makeAI(o,base,style){
   if(!STYLES[style]) style='ausgewogen';
-  const cfg=styledCfg(base,style);
+  const cfg=styledCfg(base,style,FACTION[o]);
   const orders=['power','refinery','barracks','factory'];
   const late=cfg.ecoFirst?['techcenter','silo']:['refinery','techcenter','silo'];
   if(cfg.extraProd>=1) late.push('barracks'); if(cfg.extraProd>=2) late.push('factory');
@@ -2059,7 +2089,7 @@ function aiUpdate(ai,dt){
     const F=FACTIONS[FACTION[o]];
     if(buildingsOf('factory',o).length&&!P.vehicle.length&&affordable(spare,UNITS[F.tank].cost)) enqueue(F.tank,o);
   }
-  else if(buildingsOf('factory',o).length&&P.vehicle.length<(FACTION[o]==='schwarm'?2:1)&&spare>(FACTION[o]==='schwarm'?600:800)&&gameTime>120&&harv>=Math.min(2,harvGoal)&&srand()<cfg.tankShare+0.5){ const F=FACTIONS[FACTION[o]], sp=buildingsOf('techcenter',o).length&&srand()<(cfg.special||0.3); enqueue(sp?F.special:F.tank,o); }
+  else if(buildingsOf('factory',o).length&&P.vehicle.length<cfg.vehQueue&&spare>cfg.vehSpare&&gameTime>120&&harv>=Math.min(2,harvGoal)&&srand()<cfg.tankShare+0.5){ const F=FACTIONS[FACTION[o]], sp=buildingsOf('techcenter',o).length&&srand()<(cfg.special||0.3); enqueue(sp?F.special:F.tank,o); }
   const spareInf=ai.endgame?credits[o]-committed(o):spare; // nach einem eben bestellten Fahrzeug neu gerechnet
   if(buildingsOf('barracks',o).length&&P.infantry.length<1&&affordable(spareInf,UNITS.rifle.cost)&&gameTime>45){
     // Konter-Komposition: gegen viele Fahrzeuge mehr Raketen
@@ -2112,8 +2142,9 @@ function aiUpdate(ai,dt){
     command(u,{k:'service',t:f,x,y,until:0.95});
   }
   const raiders=army.filter(e=>orderKind(e)==='raid');
-  // schwere KI: angeschlagene Welle zieht sich zurück
-  if(cfg.retreat&&raiders.length&&raiders.length<=Math.max(2,ai.wave*0.25)){
+  // schwere KI: angeschlagene Welle zieht sich zurück – gemessen an der losgeschickten Welle, nicht an der nächsten Sollgröße.
+  // Im Endspiel nie: dort greift jede noch so kleine Gruppe an, sonst pendelt sie ewig zwischen Angriff und Rückzug (B08).
+  if(cfg.retreat&&!ai.endgame&&raiders.length&&raiders.length<=Math.max(2,(ai.lastWave||ai.wave)*0.25)){
     const hq=hqOf(o);
     if(hq) for(const u of raiders) command(u,{k:'move',x:o===1?hq.tx+hq.w-2:hq.tx+1,y:o===1?hq.ty-3:hq.ty+hq.h+2});
   }

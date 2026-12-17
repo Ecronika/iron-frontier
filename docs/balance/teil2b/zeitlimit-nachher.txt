@@ -1,0 +1,5 @@
+schlucht Seed 205 pakt/schwarm ausgewogen/defensiv: win nach 14:22
+flusstal Seed 201 pakt/schwarm defensiv/ausgewogen: win nach 18:56
+steppe Seed 202 pakt/schwarm ausgewogen/defensiv: win nach 17:02
+grenzland Seed 206 schwarm/pakt defensiv/ausgewogen: win nach 21:03
+steppe Seed 202 schwarm/pakt defensiv/ausgewogen: loss nach 18:24

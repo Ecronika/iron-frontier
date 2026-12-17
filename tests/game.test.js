@@ -166,7 +166,7 @@ test('Schwierigkeit: KI erhält Konfiguration, Wirtschaftsfaktor, Startgeld und 
   const r={};
   for(const d of ['easy','normal','hard']){ const {p,errs}=await game(d);
     r[d]=await p.evaluate(d=>{const G=__game,ai=G.AIS[1],c=G.DIFFS[d];
-      return {cfgOk:ai.cfg===c,eco:G.serialize().ECO[1],wantEco:c.eco,credits:G.credits[1],start:c.startCredits,
+      return {cfgOk:ai.base===c&&ai.cfg.startCredits===c.startCredits&&ai.cfg.eco===c.eco,eco:G.serialize().ECO[1],wantEco:c.eco,credits:G.credits[1],start:c.startCredits,
         army:G.entities().filter(e=>e.owner===1&&e.kind==='u'&&e.type!=='harvester').length,wantArmy:c.startArmy.length};},d);
     assert.deepStrictEqual(errs,[]); await p.close(); }
   for(const d in r){ const x=r[d];
